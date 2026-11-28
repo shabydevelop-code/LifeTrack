@@ -2,6 +2,7 @@ package com.shabydevelop.eattrack
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -29,7 +30,6 @@ fun HistoryScreen(model: CounterViewModel, formatDate: (Long) -> String, formatT
     var error by remember { mutableStateOf(false) }
     var retry by remember { mutableIntStateOf(0) }
     var pendingEdit by remember { mutableStateOf<EatingEvent?>(null) }
-    var pendingDelete by remember { mutableStateOf<EatingEvent?>(null) }
     var loadedSequence by remember { mutableLongStateOf(model.successSequence) }
     val days = period.takeIf { it > 0 }
     val eventType = when (type) { 3 -> EventType.AVOIDED; 4 -> EventType.AEROBIC; 5 -> EventType.WATER; else -> null }
@@ -78,7 +78,7 @@ fun HistoryScreen(model: CounterViewModel, formatDate: (Long) -> String, formatT
         item(key = "table-header") {
             Row(Modifier.fillMaxWidth().tableSegment(top = true).tableHeaderBackground().padding(vertical = UiSpacing.normal).semantics { heading() }, verticalAlignment = Alignment.CenterVertically) {
                 HistoryCells(timeWidth, "שעה", "סוג דיווח", "פרטים", heading = true, modifier = Modifier.weight(1f))
-                TableHeaderText("פעולות", modifier = Modifier.width(UiSpacing.touch * 2), textAlign = TextAlign.Center)
+                Spacer(Modifier.width(UiSpacing.touch))
             }
         }
             itemsIndexed(rows, key = { _, event -> event.id }) { index, event ->
@@ -95,13 +95,13 @@ fun HistoryScreen(model: CounterViewModel, formatDate: (Long) -> String, formatT
                     event.type == EventType.WATER -> "${event.milliliters} מ״ל"
                     else -> ""
                 }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().heightIn(min = UiSpacing.touch).clickable(enabled = !model.busy, onClickLabel = "עריכת דיווח", role = Role.Button) { pendingEdit = event }, verticalAlignment = Alignment.CenterVertically) {
                 HistoryCells(timeWidth, time, displayType, details.ifEmpty { "—" },
                     typeColor = when (event.classifiedType) { EventType.HEALTHY -> reportColors[0]; EventType.UNHEALTHY -> reportColors[1]; EventType.AVOIDED -> reportColors[2]; EventType.AEROBIC -> UiColors.aerobic; EventType.WATER -> UiColors.water },
                     modifier = Modifier.weight(1f).clearAndSetSemantics {
                         contentDescription = "$date, שעה $time, $displayType, " + if (details.isEmpty()) "ללא פרטים נוספים" else "פרטים: $details"
                     })
-                TableRowActions("דיווח $displayType, $date, $time", !model.busy, { pendingEdit = event }, { pendingDelete = event })
+                Text("‹", modifier = Modifier.width(UiSpacing.touch).clearAndSetSemantics {}, style = UiTypography.sectionTitle, textAlign = TextAlign.Center)
                 }
                 if (index != rows.lastIndex) HorizontalDivider()
                 }
@@ -114,13 +114,6 @@ fun HistoryScreen(model: CounterViewModel, formatDate: (Long) -> String, formatT
             if (more && !loading && !error) item { AppOutlinedButton(onClick = { loading = true; pageCount++ }, modifier = Modifier.fillMaxWidth().heightIn(min = UiSpacing.touch)) { Text("טעינת דיווחים נוספים") } }
     }
     pendingEdit?.let { event -> editDialog(event) { pendingEdit = null } }
-    pendingDelete?.let { event ->
-        AlertDialog(onDismissRequest = { pendingDelete = null },
-            title = { Text("מחיקת דיווח", style = UiTypography.sectionTitle) },
-            text = { Text("${event.type.label}\n${formatDate(event.timestamp)} · ${formatTime(event.timestamp)}\nהדיווח יימחק לצמיתות. להמשיך?", style = UiTypography.body) },
-            confirmButton = { AppTextButton(color = UiColors.unhealthy, enabled = !model.busy, onClick = { pendingDelete = null; model.deleteEvent(event.id) }) { Text("מחיקה", style = UiTypography.secondaryAction) } },
-            dismissButton = { AppTextButton(onClick = { pendingDelete = null }) { Text("ביטול", style = UiTypography.secondaryAction) } })
-    }
 }
 
 @Composable
