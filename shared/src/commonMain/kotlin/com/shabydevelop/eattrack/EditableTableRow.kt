@@ -7,13 +7,28 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 
 @Composable
 fun EditableTableRow(enabled: Boolean, onEdit: () -> Unit, content: @Composable RowScope.() -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = UiSpacing.touch).clickable(enabled = enabled, role = Role.Button, onClickLabel = "עריכה", onClick = onEdit), verticalAlignment = Alignment.CenterVertically) {
         content()
-        Text("‹", modifier = Modifier.width(UiSpacing.touch).clearAndSetSemantics {}, style = UiTypography.sectionTitle, textAlign = TextAlign.Center)
+        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+        val tint = MaterialTheme.colorScheme.onSurfaceVariant
+        Box(Modifier.width(UiSpacing.touch), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.size(24.dp).clearAndSetSemantics {}) {
+                val startX = size.width * if (rtl) 0.65f else 0.35f
+                val tipX = size.width * if (rtl) 0.35f else 0.65f
+                val tip = Offset(tipX, size.height * 0.5f)
+                drawLine(tint, Offset(startX, size.height * 0.2f), tip, strokeWidth = 2.5.dp.toPx(), cap = StrokeCap.Round)
+                drawLine(tint, tip, Offset(startX, size.height * 0.8f), strokeWidth = 2.5.dp.toPx(), cap = StrokeCap.Round)
+            }
+        }
     }
 }
 
