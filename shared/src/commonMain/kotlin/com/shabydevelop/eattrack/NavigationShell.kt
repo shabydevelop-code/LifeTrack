@@ -63,7 +63,7 @@ fun NavigationShell(model: CounterViewModel, route: String, drawer: DrawerState,
         drawerState = drawer,
         drawerContent = {
             ModalDrawerSheet(windowInsets = WindowInsets(0, 0, 0, 0)) {
-                Text("מעקב אורח חיים", Modifier.padding(20.dp).semantics { heading() }, style = UiTypography.screenTitle)
+                Text("LifeTrack", Modifier.padding(20.dp).semantics { heading() }, style = UiTypography.screenTitle)
                 listOf(
                     MenuDestination("home", "מסך ראשי", HabitSymbol.HOME),
                     MenuDestination("reports", "דוחות", HabitSymbol.REPORTS),
@@ -87,7 +87,7 @@ fun NavigationShell(model: CounterViewModel, route: String, drawer: DrawerState,
         Surface(color = Color.White, modifier = Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
                 AppHeader(
-                    title = "מעקב אורח חיים",
+                    title = "LifeTrack",
                     onMenu = { scope.launch { drawer.open() } }
                 )
                 val screenTitle = when (route) {
