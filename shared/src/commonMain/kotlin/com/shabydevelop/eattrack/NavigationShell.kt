@@ -98,6 +98,7 @@ fun NavigationShell(model: CounterViewModel, route: String, drawer: DrawerState,
                 val screenTitle = when (route) {
                     "reports" -> "דוחות"
                     "insights" -> "תובנות אישיות"
+                    "weightInsights" -> "תובנות משקל"
                     "history" -> "היסטוריית דיווחים"
                     "settings" -> "הגדרות"
                     "about" -> "אודות"

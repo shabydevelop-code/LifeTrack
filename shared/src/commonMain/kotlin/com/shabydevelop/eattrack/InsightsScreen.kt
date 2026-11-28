@@ -8,7 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.*
 
 @Composable
-fun InsightsScreen(model: CounterViewModel, startOfDays: (Int) -> Long, hour: (Long) -> Int) {
+fun InsightsScreen(model: CounterViewModel, startOfDays: (Int) -> Long, hour: (Long) -> Int, openWeightInsights: () -> Unit) {
     var insights by remember { mutableStateOf<List<PersonalInsight>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf(false) }
@@ -37,6 +37,13 @@ fun InsightsScreen(model: CounterViewModel, startOfDays: (Int) -> Long, hour: (L
                     Text(insight.description, style = UiTypography.body)
                     HorizontalDivider()
                 }
+            }
+        }
+        item {
+            AppOutlinedButton(onClick = openWeightInsights, modifier = Modifier.fillMaxWidth().heightIn(min = UiSpacing.touch)) {
+                HabitIcon(HabitSymbol.LOCK, LocalContentColor.current)
+                Spacer(Modifier.width(UiSpacing.small))
+                Text("תובנות משקל — אזור מוגן", style = UiTypography.secondaryAction)
             }
         }
         item { Text("ניתוח מקומי של הדיווחים בלבד, עד 60 ימים. היעדר דיווח אינו מעיד על היעדר פעילות. אינו ייעוץ רפואי.", style = UiTypography.supporting) }
