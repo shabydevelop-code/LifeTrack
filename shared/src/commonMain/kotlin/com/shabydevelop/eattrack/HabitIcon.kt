@@ -32,16 +32,17 @@ internal fun HabitIcon(symbol: HabitSymbol, color: Color, iconSize: androidx.com
         }
         when(symbol) {
             HabitSymbol.INSIGHTS -> {
-                val bulb = Path().apply {
-                    moveTo(8*u,16*u)
-                    cubicTo(8*u,13*u,5*u,12*u,5*u,8*u)
-                    cubicTo(5*u,0*u,19*u,0*u,19*u,8*u)
-                    cubicTo(19*u,12*u,16*u,13*u,16*u,16*u)
-                    close()
+                fun sparkle(x: Float, y: Float, r: Float) {
+                    outline(listOf(
+                        x to (y-r), (x+r*0.3f) to (y-r*0.3f),
+                        (x+r) to y, (x+r*0.3f) to (y+r*0.3f),
+                        x to (y+r), (x-r*0.3f) to (y+r*0.3f),
+                        (x-r) to y, (x-r*0.3f) to (y-r*0.3f)
+                    ), true)
                 }
-                drawPath(bulb,color,style=Stroke(1.8f*u,cap=StrokeCap.Round))
-                line(9f,19f,15f,19f)
-                line(10f,22f,14f,22f)
+                sparkle(9f, 14f, 7f)
+                sparkle(18f, 5f, 3f)
+                sparkle(20f, 16f, 2f)
             }
             HabitSymbol.HOME -> {
                 outline(listOf(2f to 11f,12f to 3f,22f to 11f))
