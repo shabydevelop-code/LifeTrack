@@ -21,12 +21,12 @@ fun EditableTableRow(enabled: Boolean, onEdit: () -> Unit, content: @Composable 
         val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
         val tint = MaterialTheme.colorScheme.onSurfaceVariant
         Box(Modifier.width(UiSpacing.touch), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.size(24.dp).clearAndSetSemantics {}) {
+            Canvas(Modifier.size(20.dp).clearAndSetSemantics {}) {
                 val startX = size.width * if (rtl) 0.65f else 0.35f
                 val tipX = size.width * if (rtl) 0.35f else 0.65f
                 val tip = Offset(tipX, size.height * 0.5f)
-                drawLine(tint, Offset(startX, size.height * 0.2f), tip, strokeWidth = 2.5.dp.toPx(), cap = StrokeCap.Round)
-                drawLine(tint, tip, Offset(startX, size.height * 0.8f), strokeWidth = 2.5.dp.toPx(), cap = StrokeCap.Round)
+                drawLine(tint, Offset(startX, size.height * 0.2f), tip, strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+                drawLine(tint, tip, Offset(startX, size.height * 0.8f), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
             }
         }
     }
