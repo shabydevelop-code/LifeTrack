@@ -16,7 +16,7 @@ Platform services are injected into shared code through interfaces and callbacks
 
 ## Build and tests
 
-GitHub Actions runs `gradle --no-daemon :shared:testDebugUnitTest :app:testDebugUnitTest` before assembling the APK. Failed tests block publication. Device UI, accessibility and biometric behavior require separate device verification.
+The regular APK workflow runs `gradle --no-daemon :shared:testDebugUnitTest` before assembling the APK. Failed shared tests block publication. The separate manual **Full regression tests** workflow runs `gradle --no-daemon :shared:testDebugUnitTest :app:testDebugUnitTest` on explicit approval, particularly after database changes and before official releases. It does not publish an APK. Device UI, accessibility and biometric behavior require separate device verification.
 
 Build only after explicit approval, using workflow_dispatch or an approved update to `.github/build-request.txt`. The APK is published as `LifeTrack.apk`. Permanent signing uses the existing `ANDROID_KEYSTORE_BASE64` repository secret.
 
