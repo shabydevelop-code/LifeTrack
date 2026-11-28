@@ -33,11 +33,10 @@ fun InsightsScreen(model: CounterViewModel, startOfDays: (Int) -> Long, hour: (L
             item { InsightCard(insight) }
         }
         item {
-            AppOutlinedButton(onClick = openWeightInsights, modifier = Modifier.fillMaxWidth().heightIn(min = UiSpacing.touch)) {
-                HabitIcon(HabitSymbol.LOCK, LocalContentColor.current)
-                Spacer(Modifier.width(UiSpacing.small))
-                Text("תובנות משקל — אזור מוגן", style = UiTypography.secondaryAction)
-            }
+            HabitActions(listOf(
+                HabitActionSpec("תובנות משקל", UiColors.primary, HabitSymbol.WEIGHT,
+                    enabled = true, protected = true, onClick = openWeightInsights)
+            ))
         }
         item { InsightDisclaimer() }
     }
