@@ -40,7 +40,15 @@ class CounterViewModel(private val repository: EatingDataSource, private val clo
         celebrationType = type
         celebrationSequence++
     }
+    private var pendingFeedback: String? = null
     private fun closeReasons() {
+        val message = pendingFeedback
+        pendingFeedback = null
+        if (message != null) {
+            feedbackType = pendingReasonType
+            feedback = message
+            successSequence++
+        }
         if (pendingReasonId != null && pendingReasonType == EventType.AVOIDED) celebrate(EventType.AVOIDED)
         pendingReasonId = null
         reasonError = false
@@ -54,10 +62,7 @@ class CounterViewModel(private val repository: EatingDataSource, private val clo
         viewModelScope.launch {
             try {
                 mutex.withLock { withContext(ioDispatcher) { repository.saveReasons(id, reasons, pendingReasonType) } }
-                feedbackType = pendingReasonType
                 closeReasons()
-                feedback = "הסיבות נשמרו"
-                successSequence++
             } catch (e: RepositoryFailure) { reasonError = true }
             finally { busy = false }
         }
@@ -141,9 +146,13 @@ class CounterViewModel(private val repository: EatingDataSource, private val clo
             try {
                 mutex.withLock {
                     val message = withContext(ioDispatcher) { action() }
-                    feedbackType = type
-                    feedback = message
-                    successSequence++
+                    if (pendingReasonId != null && type == pendingReasonType) {
+                        pendingFeedback = message
+                    } else {
+                        feedbackType = type
+                        feedback = message
+                        successSequence++
+                    }
                     report = withContext(ioDispatcher) { repository.report() }
                     error = false
                 }
