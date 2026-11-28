@@ -7,6 +7,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -62,7 +63,7 @@ fun NavigationShell(model: CounterViewModel, route: String, drawer: DrawerState,
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
         drawerState = drawer,
         drawerContent = {
-            ModalDrawerSheet(windowInsets = WindowInsets(0, 0, 0, 0)) {
+            ModalDrawerSheet(drawerShape = RectangleShape, windowInsets = WindowInsets(0, 0, 0, 0)) {
                 Text("LifeTrack", Modifier.padding(20.dp).semantics { heading() }, style = UiTypography.screenTitle)
                 listOf(
                     MenuDestination("home", "מסך ראשי", HabitSymbol.HOME),
