@@ -16,7 +16,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 
-internal enum class HabitSymbol { FOOD, UNHEALTHY, AVOIDED, WATER, ACTIVITY, WEIGHT, PRIVACY, SNACK }
+internal enum class HabitSymbol { FOOD, UNHEALTHY, AVOIDED, WATER, ACTIVITY, WEIGHT, PRIVACY, SNACK, HOME, REPORTS, HISTORY, SETTINGS, INFO, LOCK }
 
 @Composable
 internal fun HabitIcon(symbol: HabitSymbol, color: Color, iconSize: androidx.compose.ui.unit.Dp = UiSpacing.large) {
@@ -31,6 +31,43 @@ internal fun HabitIcon(symbol: HabitSymbol, color: Color, iconSize: androidx.com
             drawPath(p,color,style=Stroke(1.8f*u,cap=StrokeCap.Round))
         }
         when(symbol) {
+            HabitSymbol.HOME -> {
+                outline(listOf(2f to 11f,12f to 3f,22f to 11f))
+                outline(listOf(5f to 9f,5f to 21f,10f to 21f,10f to 15f,14f to 15f,14f to 21f,19f to 21f,19f to 9f))
+            }
+            HabitSymbol.REPORTS -> {
+                outline(listOf(3f to 3f,3f to 21f,22f to 21f))
+                for ((x,y) in listOf(7f to 13f,13f to 8f,19f to 4f)) line(x,18f,x,y)
+            }
+            HabitSymbol.HISTORY -> {
+                drawCircle(color,9*u,Offset(12*u,12*u),style=Stroke(1.8f*u))
+                outline(listOf(12f to 6f,12f to 12f,16f to 15f))
+            }
+            HabitSymbol.SETTINGS -> {
+                val points = (0 until 32).map { i ->
+                    val angle = i * kotlin.math.PI / 16
+                    val r = if (i % 4 == 0 || i % 4 == 3) 8f else 10f
+                    (12f + r * kotlin.math.cos(angle).toFloat()) to (12f + r * kotlin.math.sin(angle).toFloat())
+                }
+                outline(points,true)
+                drawCircle(color,3.5f*u,Offset(12*u,12*u),style=Stroke(1.8f*u))
+            }
+            HabitSymbol.INFO -> {
+                drawCircle(color,9*u,Offset(12*u,12*u),style=Stroke(1.8f*u))
+                drawCircle(color,1.1f*u,Offset(12*u,7*u))
+                line(12f,11f,12f,17f)
+            }
+            HabitSymbol.LOCK -> {
+                outline(listOf(5f to 10f,19f to 10f,19f to 21f,5f to 21f),true)
+                val shackle = Path().apply {
+                    moveTo(8*u,10*u)
+                    lineTo(8*u,7*u)
+                    cubicTo(8*u,1*u,16*u,1*u,16*u,7*u)
+                    lineTo(16*u,10*u)
+                }
+                drawPath(shackle,color,style=Stroke(1.8f*u,cap=StrokeCap.Round))
+                line(12f,14f,12f,17f)
+            }
             HabitSymbol.FOOD -> {
                 for (x in listOf(4f,7f,10f)) line(x,3f,x,9f)
                 outline(listOf(4f to 9f,7f to 12f,10f to 9f))

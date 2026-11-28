@@ -64,13 +64,18 @@ fun NavigationShell(model: CounterViewModel, route: String, drawer: DrawerState,
         drawerContent = {
             ModalDrawerSheet(windowInsets = WindowInsets(0, 0, 0, 0)) {
                 Text("מעקב אורח חיים", Modifier.padding(20.dp).semantics { heading() }, style = UiTypography.screenTitle)
-                listOf("home" to "מסך ראשי", "reports" to "דוחות", "history" to "היסטוריית דיווחים", "weight" to "מעקב משקל", "settings" to "הגדרות", "about" to "אודות").forEach { (target, label) ->
-                    NavigationDrawerItem(label = { Text(label, style = UiTypography.body) },
-                        icon = if (target == "weight" || target == "settings") ({ PrivacyIcon(color = LocalContentColor.current) }) else null, selected = route == target,
-                        onClick = {
-                            navigate(target)
-                            scope.launch { drawer.close() }
-                        }, modifier = Modifier.padding(horizontal = UiSpacing.medium))
+                listOf(
+                    MenuDestination("home", "מסך ראשי", HabitSymbol.HOME),
+                    MenuDestination("reports", "דוחות", HabitSymbol.REPORTS),
+                    MenuDestination("history", "היסטוריית דיווחים", HabitSymbol.HISTORY),
+                    MenuDestination("weight", "מעקב משקל", HabitSymbol.WEIGHT, true),
+                    MenuDestination("settings", "הגדרות", HabitSymbol.SETTINGS, true),
+                    MenuDestination("about", "אודות", HabitSymbol.INFO)
+                ).forEach { item ->
+                    AppMenuItem(item, route == item.route) {
+                        navigate(item.route)
+                        scope.launch { drawer.close() }
+                    }
                 }
                 Spacer(Modifier.weight(1f))
                 HorizontalDivider()
@@ -103,4 +108,22 @@ fun NavigationShell(model: CounterViewModel, route: String, drawer: DrawerState,
         AppFeedbackHost(feedbackHost, feedbackColor, Modifier.align(Alignment.BottomCenter).padding(UiSpacing.screen))
         }
     }
+}
+
+private data class MenuDestination(val route: String, val label: String, val icon: HabitSymbol, val protected: Boolean = false)
+
+@Composable
+private fun AppMenuItem(item: MenuDestination, selected: Boolean, onClick: () -> Unit) {
+    NavigationDrawerItem(
+        label = { Text(item.label, style = UiTypography.body) },
+        icon = { HabitIcon(item.icon, LocalContentColor.current, 24.dp) },
+        badge = if (item.protected) ({
+            Box(Modifier.semantics { contentDescription = "מוגן" }) {
+                HabitIcon(HabitSymbol.LOCK, LocalContentColor.current, 16.dp)
+            }
+        }) else null,
+        selected = selected,
+        onClick = onClick,
+        modifier = Modifier.padding(horizontal = UiSpacing.medium)
+    )
 }
