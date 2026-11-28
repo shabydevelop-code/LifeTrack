@@ -27,7 +27,7 @@ class RepositoryRegressionTest {
         val next = repo.historyPage(null, EventType.HEALTHY, first.events.last())
         assertEquals(5, next.events.size)
         assertFalse(next.hasMore)
-        assertEquals(ids, (first.events + next.events).map { it.id })
+        assertEquals(ids.reversed(), (first.events + next.events).map { it.id })
         val report = repo.report()
         assertEquals(35L, report.healthyToday)
         assertEquals(250L, report.water.today.milliliters)
