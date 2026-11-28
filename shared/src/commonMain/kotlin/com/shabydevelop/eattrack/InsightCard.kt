@@ -37,6 +37,6 @@ internal fun InsightCard(insight: PersonalInsight) {
 @Composable
 internal fun InsightDisclaimer() {
     Text("התובנות אינן ייעוץ רפואי.", Modifier.fillMaxWidth(),
-        style = UiTypography.body, textAlign = TextAlign.Center,
+        style = UiTypography.tableCell, textAlign = TextAlign.Center,
         color = MaterialTheme.colorScheme.onSurface)
 }

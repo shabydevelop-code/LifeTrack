@@ -49,8 +49,8 @@ fun AboutScreen(version: String, logo: @Composable () -> Unit) {
         HorizontalDivider()
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(UiSpacing.tiny)) {
-            Text("גרסה $version", style = UiTypography.body)
-            Text("LifeTrack © 2026", style = UiTypography.body)
+            Text("גרסה $version", style = UiTypography.tableCell)
+            Text("LifeTrack © 2026", style = UiTypography.tableCell)
         }
     }
 }

@@ -76,7 +76,7 @@ fun NavigationShell(model: CounterViewModel, route: String, drawer: DrawerState,
                 }
 
                 HorizontalDivider()
-                Text("גרסה $version", Modifier.align(Alignment.CenterHorizontally).padding(UiSpacing.screen), style = UiTypography.body)
+                Text("גרסה $version", Modifier.align(Alignment.CenterHorizontally).padding(UiSpacing.screen), style = UiTypography.tableCell)
             }
         }
     ) {
