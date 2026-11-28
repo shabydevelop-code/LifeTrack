@@ -24,20 +24,13 @@ fun InsightsScreen(model: CounterViewModel, startOfDays: (Int) -> Long, hour: (L
     val scroll = androidx.compose.foundation.lazy.rememberLazyListState()
     LazyColumn(Modifier.fillMaxSize().lazyScrollIndicator(scroll), state = scroll,
         contentPadding = PaddingValues(UiSpacing.screen), verticalArrangement = Arrangement.spacedBy(UiSpacing.medium)) {
-        item { Text("ניתוח דינמי לפי הדיווחים הזמינים", style = UiTypography.body) }
         if (loading) item { Text("מנתח דיווחים", style = UiTypography.body, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
         else if (error) item {
             Text("לא ניתן לטעון תובנות", style = UiTypography.body, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             AppOutlinedButton(onClick = { retry++ }) { Text("נסה שוב", style = UiTypography.secondaryAction) }
         } else if (insights.isEmpty()) item { Text("עדיין אין מספיק דיווחים או דפוסים בולטים להצגת תובנות.", style = UiTypography.body) }
         else insights.forEach { insight ->
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(UiSpacing.small)) {
-                    SectionHeader(insight.title)
-                    Text(insight.description, style = UiTypography.body)
-                    HorizontalDivider()
-                }
-            }
+            item { InsightCard(insight) }
         }
         item {
             AppOutlinedButton(onClick = openWeightInsights, modifier = Modifier.fillMaxWidth().heightIn(min = UiSpacing.touch)) {
@@ -46,6 +39,6 @@ fun InsightsScreen(model: CounterViewModel, startOfDays: (Int) -> Long, hour: (L
                 Text("תובנות משקל — אזור מוגן", style = UiTypography.secondaryAction)
             }
         }
-        item { Text("ניתוח מקומי של הדיווחים בלבד, כולל ההיסטוריה המצטברת. היעדר דיווח אינו מעיד על היעדר פעילות. אינו ייעוץ רפואי.", style = UiTypography.body) }
+        item { InsightDisclaimer() }
     }
 }

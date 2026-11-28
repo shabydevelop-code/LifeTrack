@@ -5,21 +5,21 @@ object WeightInsightEngine {
         val ordered = entries.sortedWith(compareBy<WeightEntry> { it.timestamp }.thenBy { it.id })
         val daily = ordered.groupBy { day(it.timestamp) }.values.map { it.last() }
         if (daily.isEmpty()) return emptyList()
-        val result = mutableListOf(PersonalInsight("מדידה אחרונה", "${kg(ordered.last().grams)} ק״ג"))
+        val result = mutableListOf(PersonalInsight("מדידה אחרונה", "", "${kg(ordered.last().grams)} ק״ג", InsightKind.WEIGHT))
         if (daily.size < 2) return result
         val change = daily.last().grams - daily.first().grams
         val label = when { change < 0 -> "ירידה של ${kg(-change)} ק״ג"; change > 0 -> "עלייה של ${kg(change)} ק״ג"; else -> "ללא שינוי" }
-        result.add(PersonalInsight("שינוי מצטבר מתחילת המעקב", "$label בין ${day(daily.first().timestamp)} ל־${day(daily.last().timestamp)}. מבוסס על ${daily.size} ימי מדידה."))
+        result.add(PersonalInsight("שינוי מצטבר מתחילת המעקב", "$label בין ${day(daily.first().timestamp)} ל־${day(daily.last().timestamp)}. מבוסס על ${daily.size} ימי מדידה.", kind = InsightKind.WEIGHT))
         if (daily.size >= 3) {
             val low = daily.minOf { it.grams }
             val high = daily.maxOf { it.grams }
-            result.add(PersonalInsight("טווח המדידות", "${kg(low)}–${kg(high)} ק״ג. תנודות קצרות אינן בהכרח שינוי מתמשך."))
+            result.add(PersonalInsight("טווח המדידות", "תנודות קצרות אינן בהכרח שינוי מתמשך.", "${kg(low)}–${kg(high)} ק״ג", InsightKind.WEIGHT))
         }
         if (daily.size >= 4) {
             val recent = daily.takeLast(3)
             val difference = recent.last().grams - recent.first().grams
             val recentLabel = when { difference < 0 -> "ירידה של ${kg(-difference)} ק״ג"; difference > 0 -> "עלייה של ${kg(difference)} ק״ג"; else -> "ללא שינוי" }
-            result.add(PersonalInsight("שינוי במדידות האחרונות", "$recentLabel בין ${day(recent.first().timestamp)} ל־${day(recent.last().timestamp)} (שלושה ימי מדידה אחרונים)."))
+            result.add(PersonalInsight("שינוי במדידות האחרונות", "בין ${day(recent.first().timestamp)} ל־${day(recent.last().timestamp)} (שלושה ימי מדידה אחרונים).", recentLabel, InsightKind.WEIGHT))
         }
         return result
     }

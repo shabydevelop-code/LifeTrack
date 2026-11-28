@@ -1,6 +1,8 @@
 package com.shabydevelop.eattrack
 
-data class PersonalInsight(val title: String, val description: String)
+enum class InsightKind { GENERAL, FOOD, SNACK, AVOIDED, WEIGHT }
+
+data class PersonalInsight(val title: String, val description: String, val value: String? = null, val kind: InsightKind = InsightKind.GENERAL)
 
 object InsightEngine {
     fun adaptive(events: List<EatingEvent>, now: Long, startOfDays: (Int) -> Long, hour: (Long) -> Int): List<PersonalInsight> {
@@ -20,7 +22,7 @@ object InsightEngine {
             if (water.isNotEmpty()) parts.add("${water.sumOf { it.milliliters }} מ״ל מים")
             val avoided = today.count { it.type == EventType.AVOIDED }
             if (avoided > 0) parts.add("$avoided דיווחי ויתור על פיתוי")
-            if (parts.isNotEmpty()) result.add(PersonalInsight("הדיווחים היום עד כה", parts.joinToString(" · ")))
+            if (parts.isNotEmpty()) result.add(PersonalInsight("הדיווחים היום עד כה", parts.joinToString("\n")))
         }
         val yesterday = valid.filter { it.timestamp >= startOfDays(2) && it.timestamp < startOfDays(1) }
         val cutoff = startOfDays(2) + (now - startOfDays(1))
@@ -41,20 +43,20 @@ object InsightEngine {
                     val a = (100L * initial.count { it.classifiedType == EventType.HEALTHY } / initial.size).toInt()
                     val b = (100L * latest.count { it.classifiedType == EventType.HEALTHY } / latest.size).toInt()
                     val label = if (kind == FoodKind.MEAL) "ארוחות" else "נשנושים"
-                    result.add(PersonalInsight("מבט מצטבר — $label", "$b% דיווחים בריאים ב־30 הימים האחרונים לעומת $a% בכל ההיסטוריה שקדמה להם (מתוך ${latest.size} לעומת ${initial.size} דיווחים)."))
+                    result.add(PersonalInsight("מבט מצטבר — $label", "דיווחים בריאים ב־30 הימים האחרונים לעומת ההיסטוריה הקודמת (${latest.size} לעומת ${initial.size} דיווחים).", "$b% לעומת $a%", InsightKind.FOOD))
                 }
             }
         }
         val recent = valid.filter { it.timestamp >= startOfDays(minOf(days, 30)) }
         val snacks = recent.filter { it.foodKind == FoodKind.SNACK && it.classifiedType == EventType.UNHEALTHY }
         val evening = snacks.count { hour(it.timestamp) in 20..23 }
-        if (snacks.size >= 3 && evening * 2 > snacks.size) result.add(PersonalInsight(if (snacks.size < 10) "דפוס ראשוני בשעות הערב" else "נשנושים בשעות הערב", "$evening מתוך ${snacks.size} נשנושים לא בריאים דווחו בין 20:00 לחצות."))
+        if (snacks.size >= 3 && evening * 2 > snacks.size) result.add(PersonalInsight(if (snacks.size < 10) "דפוס ראשוני בשעות הערב" else "נשנושים בשעות הערב", "נשנושים לא בריאים דווחו בין 20:00 לחצות.", "$evening מתוך ${snacks.size}", InsightKind.SNACK))
         for (type in listOf(EventType.UNHEALTHY, EventType.AVOIDED)) {
             val reports = recent.filter { it.classifiedType == type && it.reasons.isNotEmpty() }
             val counts = reports.flatMap { it.reasons.distinct() }.groupingBy { it }.eachCount()
             val top = counts.values.maxOrNull() ?: continue
             val leaders = counts.filterValues { it == top }.keys
-            if (top >= 2 && leaders.size == 1) result.add(PersonalInsight(if (type == EventType.AVOIDED) "התמודדות עם פיתויים" else "סיבה חוזרת לאכילה לא בריאה", "${leaders.first().label} — $top מתוך ${reports.size} דיווחים עם סיבות." + if (reports.size < 5) " תצפית ראשונית." else ""))
+            if (top >= 2 && leaders.size == 1) result.add(PersonalInsight(if (type == EventType.AVOIDED) "התמודדות עם פיתויים" else "סיבה חוזרת לאכילה לא בריאה", "$top מתוך ${reports.size} דיווחים עם סיבות." + if (reports.size < 5) " תצפית ראשונית." else "", leaders.first().label, if (type == EventType.AVOIDED) InsightKind.AVOIDED else InsightKind.FOOD))
         }
         return result
     }
@@ -72,7 +74,7 @@ object InsightEngine {
                 val b = percent(recent.count { it.classifiedType == EventType.HEALTHY }, recent.size)
                 if (kotlin.math.abs(b - a) >= 10) {
                     val label = if (kind == FoodKind.MEAL) "ארוחות" else "נשנושים"
-                    result.add(PersonalInsight("שינוי בדפוסי $label", "שיעור הדיווחים הבריאים: $b% לעומת $a% בתקופה הקודמת (מתוך ${recent.size} לעומת ${earlier.size} דיווחים)."))
+                    result.add(PersonalInsight("שינוי בדפוסי $label", "שיעור הדיווחים הבריאים לעומת התקופה הקודמת (מתוך ${recent.size} לעומת ${earlier.size} דיווחים).", "$b% לעומת $a%", InsightKind.FOOD))
                 }
             }
         }

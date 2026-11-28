@@ -1,0 +1,42 @@
+package com.shabydevelop.eattrack
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+
+@Composable
+internal fun InsightCard(insight: PersonalInsight) {
+    val symbol = when (insight.kind) {
+        InsightKind.GENERAL -> HabitSymbol.INSIGHTS
+        InsightKind.FOOD -> HabitSymbol.FOOD
+        InsightKind.SNACK -> HabitSymbol.SNACK
+        InsightKind.AVOIDED -> HabitSymbol.AVOIDED
+        InsightKind.WEIGHT -> HabitSymbol.WEIGHT
+    }
+    OutlinedCard(modifier = Modifier.fillMaxWidth(), shape = UiShapes.control,
+        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Column(Modifier.fillMaxWidth().padding(UiSpacing.screen),
+            verticalArrangement = Arrangement.spacedBy(UiSpacing.normal)) {
+            Row(verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(UiSpacing.normal)) {
+                HabitIcon(symbol, UiColors.primary, UiSpacing.habitActionIcon)
+                Text(insight.title, Modifier.weight(1f).semantics { heading() },
+                    style = UiTypography.sectionTitle, color = MaterialTheme.colorScheme.onSurface)
+            }
+            insight.value?.let { Text(it, style = UiTypography.counter, color = UiColors.primary) }
+            if (insight.description.isNotBlank()) Text(insight.description, style = UiTypography.body)
+        }
+    }
+}
+
+@Composable
+internal fun InsightDisclaimer() {
+    Text("התובנות אינן ייעוץ רפואי.", Modifier.fillMaxWidth(),
+        style = UiTypography.body, textAlign = TextAlign.Center,
+        color = MaterialTheme.colorScheme.onSurface)
+}

@@ -29,12 +29,8 @@ fun WeightInsightsScreen(load: suspend () -> List<PersonalInsight>) {
             AppOutlinedButton(onClick = { retry++ }) { Text("נסה שוב") }
         } else if (insights.isEmpty()) item { Text("אין מדידות משקל בתקופה", style = UiTypography.body) }
         else insights.forEach { insight ->
-            item {
-                SectionHeader(insight.title)
-                Text(insight.description, style = UiTypography.body)
-                HorizontalDivider()
-            }
+            item { InsightCard(insight) }
         }
-        item { Text("ניתוח מקומי של כל ההיסטוריה, לפי המדידה האחרונה בכל יום. אינו ייעוץ רפואי.", style = UiTypography.body) }
+        item { InsightDisclaimer() }
     }
 }
