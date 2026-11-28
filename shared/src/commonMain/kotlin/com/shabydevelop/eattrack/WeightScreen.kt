@@ -55,7 +55,12 @@ fun WeightScreen(clock: AppClock, load: suspend (Int, WeightEntry?, (WeightDataS
             TableFrame {
                 TableLine(listOf(2f,1f), Modifier.padding(vertical = UiSpacing.normal)) { i -> Text(if (i == 0) "משקל אחרון" else kg(totals.latest) + " ק״ג", style = UiTypography.tableCell) }
                 HorizontalDivider()
-                TableLine(listOf(2f,1f), Modifier.padding(vertical = UiSpacing.normal)) { i -> Text(if (i == 0) "שינוי מתחילת המעקב" else kg(totals.change) + " ק״ג", style = UiTypography.tableCell) }
+                val changeLabel = when {
+                    totals.change < 0 -> "ירידה של " + kg(-totals.change) + " ק״ג"
+                    totals.change > 0 -> "עלייה של " + kg(totals.change) + " ק״ג"
+                    else -> "ללא שינוי"
+                }
+                TableLine(listOf(2f,1f), Modifier.padding(vertical = UiSpacing.normal)) { i -> Text(if (i == 0) "שינוי מתחילת המעקב" else changeLabel, style = UiTypography.tableCell) }
             }
         } }
         item {
