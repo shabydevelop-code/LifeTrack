@@ -60,6 +60,7 @@ object UiShapes {
 
 object UiColors {
     val primary = Color(0xFF1E4064)
+    val appHeader = Color(0xFF00796B)
     val screenTitleBackground = Color(0xFFE8EFF5)
     val healthy = Color(0xFF166534)
     val unhealthy = Color(0xFFB91C1C)
@@ -165,7 +166,7 @@ fun ReportAction(label: String, color: Color, enabled: Boolean, protected: Boole
 @Composable
 fun AppHeader(title: String, onMenu: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().background(UiColors.primary).padding(horizontal = UiSpacing.normal),
+        Modifier.fillMaxWidth().background(UiColors.appHeader).padding(horizontal = UiSpacing.normal),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
     ) {
         IconButton(onClick = onMenu, modifier = Modifier.size(UiSpacing.touch)) {

@@ -56,7 +56,7 @@ fun NavigationShell(model: CounterViewModel, route: String, drawer: DrawerState,
     }
     model.pendingReasonId?.let { id -> key(id) { ReasonDialog(model) } }
     ModalNavigationDrawer(
-        modifier = Modifier.fillMaxSize().background(UiColors.primary)
+        modifier = Modifier.fillMaxSize().background(UiColors.appHeader)
             .windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets.statusBars).union(WindowInsets.displayCutout).only(WindowInsetsSides.Top))
             .background(Color.White)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
