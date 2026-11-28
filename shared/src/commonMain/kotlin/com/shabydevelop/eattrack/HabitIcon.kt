@@ -16,7 +16,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 
-internal enum class HabitSymbol { FOOD, UNHEALTHY, AVOIDED, WATER, ACTIVITY, WEIGHT, PRIVACY, SNACK, HOME, REPORTS, HISTORY, SETTINGS, INFO, LOCK }
+internal enum class HabitSymbol { FOOD, UNHEALTHY, AVOIDED, WATER, ACTIVITY, WEIGHT, PRIVACY, SNACK, HOME, REPORTS, HISTORY, SETTINGS, INFO, LOCK, INSIGHTS }
 
 @Composable
 internal fun HabitIcon(symbol: HabitSymbol, color: Color, iconSize: androidx.compose.ui.unit.Dp = UiSpacing.large) {
@@ -31,6 +31,18 @@ internal fun HabitIcon(symbol: HabitSymbol, color: Color, iconSize: androidx.com
             drawPath(p,color,style=Stroke(1.8f*u,cap=StrokeCap.Round))
         }
         when(symbol) {
+            HabitSymbol.INSIGHTS -> {
+                val bulb = Path().apply {
+                    moveTo(8*u,16*u)
+                    cubicTo(8*u,13*u,5*u,12*u,5*u,8*u)
+                    cubicTo(5*u,0*u,19*u,0*u,19*u,8*u)
+                    cubicTo(19*u,12*u,16*u,13*u,16*u,16*u)
+                    close()
+                }
+                drawPath(bulb,color,style=Stroke(1.8f*u,cap=StrokeCap.Round))
+                line(9f,19f,15f,19f)
+                line(10f,22f,14f,22f)
+            }
             HabitSymbol.HOME -> {
                 outline(listOf(2f to 11f,12f to 3f,22f to 11f))
                 outline(listOf(5f to 9f,5f to 21f,10f to 21f,10f to 15f,14f to 15f,14f to 21f,19f to 21f,19f to 9f))

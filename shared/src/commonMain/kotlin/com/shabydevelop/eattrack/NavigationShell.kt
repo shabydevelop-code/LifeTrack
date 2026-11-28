@@ -1,6 +1,7 @@
 package com.shabydevelop.eattrack
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -64,10 +65,12 @@ fun NavigationShell(model: CounterViewModel, route: String, drawer: DrawerState,
         drawerState = drawer,
         drawerContent = {
             ModalDrawerSheet(drawerShape = RectangleShape, windowInsets = WindowInsets(0, 0, 0, 0)) {
+                Column(Modifier.weight(1f).visibleVerticalScroll(rememberScrollState())) {
                 Text("LifeTrack", Modifier.padding(20.dp).semantics { heading() }, style = UiTypography.screenTitle)
                 listOf(
                     MenuDestination("home", "מסך ראשי", HabitSymbol.HOME),
                     MenuDestination("reports", "דוחות", HabitSymbol.REPORTS),
+                    MenuDestination("insights", "תובנות אישיות", HabitSymbol.INSIGHTS),
                     MenuDestination("history", "היסטוריית דיווחים", HabitSymbol.HISTORY),
                     MenuDestination("weight", "מעקב משקל", HabitSymbol.WEIGHT, true),
                     MenuDestination("settings", "הגדרות", HabitSymbol.SETTINGS, true),
@@ -78,7 +81,8 @@ fun NavigationShell(model: CounterViewModel, route: String, drawer: DrawerState,
                         scope.launch { drawer.close() }
                     }
                 }
-                Spacer(Modifier.weight(1f))
+                }
+
                 HorizontalDivider()
                 Text("גרסה $version", Modifier.align(Alignment.CenterHorizontally).padding(UiSpacing.screen), style = UiTypography.supporting)
             }
@@ -93,6 +97,7 @@ fun NavigationShell(model: CounterViewModel, route: String, drawer: DrawerState,
                 )
                 val screenTitle = when (route) {
                     "reports" -> "דוחות"
+                    "insights" -> "תובנות אישיות"
                     "history" -> "היסטוריית דיווחים"
                     "settings" -> "הגדרות"
                     "about" -> "אודות"
