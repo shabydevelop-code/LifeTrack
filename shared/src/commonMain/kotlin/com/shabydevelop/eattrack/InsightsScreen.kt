@@ -17,14 +17,14 @@ fun InsightsScreen(model: CounterViewModel, startOfDays: (Int) -> Long, hour: (L
         loading = true
         error = false
         try {
-            insights = model.personalInsights(startOfDays(30), startOfDays(60), hour)
+            insights = model.personalInsights(startOfDays, hour)
         } catch (e: RepositoryFailure) { error = true }
         finally { loading = false }
     }
     val scroll = androidx.compose.foundation.lazy.rememberLazyListState()
     LazyColumn(Modifier.fillMaxSize().lazyScrollIndicator(scroll), state = scroll,
         contentPadding = PaddingValues(UiSpacing.screen), verticalArrangement = Arrangement.spacedBy(UiSpacing.medium)) {
-        item { Text("30 הימים האחרונים לעומת 30 הימים הקודמים", style = UiTypography.body) }
+        item { Text("ניתוח דינמי לפי הדיווחים הזמינים", style = UiTypography.body) }
         if (loading) item { Text("מנתח דיווחים", style = UiTypography.body, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
         else if (error) item {
             Text("לא ניתן לטעון תובנות", style = UiTypography.body, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -39,6 +39,6 @@ fun InsightsScreen(model: CounterViewModel, startOfDays: (Int) -> Long, hour: (L
                 }
             }
         }
-        item { Text("ניתוח מקומי של הדיווחים בלבד. אינו ייעוץ רפואי.", style = UiTypography.supporting) }
+        item { Text("ניתוח מקומי של הדיווחים בלבד, עד 60 ימים. היעדר דיווח אינו מעיד על היעדר פעילות. אינו ייעוץ רפואי.", style = UiTypography.supporting) }
     }
 }

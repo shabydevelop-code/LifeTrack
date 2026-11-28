@@ -4,6 +4,15 @@ import org.junit.Test
 import org.junit.Assert.*
 
 class InsightEngineTest {
+    @Test fun adaptiveShowsFirstDayAndEarlyPattern() {
+        val events = (1L..3L).map { EatingEvent(it, 150, EventType.UNHEALTHY, listOf(EatingReason.SWEET_CRAVING), foodKind = FoodKind.SNACK) }
+        val result = InsightEngine.adaptive(events, 180, { 200L - it * 100L }) { 21 }
+        assertEquals(3, result.size)
+        assertTrue(result.any { it.title.contains("ראשוני") })
+    }
+    @Test fun adaptiveEmptyHistory() {
+        assertTrue(InsightEngine.adaptive(emptyList(), 180, { 200L - it * 100L }) { 21 }.isEmpty())
+    }
     @Test fun insufficientDataProducesNoInsights() {
         assertTrue(InsightEngine.analyze(emptyList(), 100, 0, 200) { 21 }.isEmpty())
     }
