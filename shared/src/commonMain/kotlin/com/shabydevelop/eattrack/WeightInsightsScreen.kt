@@ -35,6 +35,6 @@ fun WeightInsightsScreen(load: suspend () -> List<PersonalInsight>) {
                 HorizontalDivider()
             }
         }
-        item { Text("ניתוח מקומי של עד 60 ימים, לפי המדידה האחרונה בכל יום. אינו ייעוץ רפואי.", style = UiTypography.supporting) }
+        item { Text("ניתוח מקומי של כל ההיסטוריה, לפי המדידה האחרונה בכל יום. אינו ייעוץ רפואי.", style = UiTypography.supporting) }
     }
 }

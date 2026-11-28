@@ -16,7 +16,7 @@ internal fun AndroidWeightInsightsScreen() {
                     val entries = mutableListOf<WeightEntry>()
                     var cursor: WeightEntry? = null
                     do {
-                        val page = repo.page(60, cursor)
+                        val page = repo.page(0, cursor)
                         entries.addAll(page.entries)
                         cursor = page.entries.lastOrNull()
                     } while (page.hasMore && cursor != null)

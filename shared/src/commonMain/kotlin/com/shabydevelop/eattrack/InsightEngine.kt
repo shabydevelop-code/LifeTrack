@@ -32,6 +32,19 @@ object InsightEngine {
         }
         val window = when { days >= 60 -> 30; days >= 14 -> 7; days >= 6 -> 3; else -> 0 }
         if (window > 0) result.addAll(analyze(valid, startOfDays(window), startOfDays(window * 2), now, hour).filter { it.title.startsWith("שינוי") }.map { it.copy(description = "השוואת $window ימים ל־$window הימים הקודמים (היום טרם הסתיים): " + it.description) })
+        if (oldest < startOfDays(60)) {
+            for (kind in FoodKind.entries) {
+                val all = valid.filter { it.foodKind == kind && it.type.isFood }
+                val initial = all.filter { it.timestamp < startOfDays(30) }
+                val latest = all.filter { it.timestamp >= startOfDays(30) }
+                if (initial.size >= 10 && latest.size >= 10) {
+                    val a = (100L * initial.count { it.classifiedType == EventType.HEALTHY } / initial.size).toInt()
+                    val b = (100L * latest.count { it.classifiedType == EventType.HEALTHY } / latest.size).toInt()
+                    val label = if (kind == FoodKind.MEAL) "ארוחות" else "נשנושים"
+                    result.add(PersonalInsight("מבט מצטבר — $label", "$b% דיווחים בריאים ב־30 הימים האחרונים לעומת $a% בכל ההיסטוריה שקדמה להם (מתוך ${latest.size} לעומת ${initial.size} דיווחים)."))
+                }
+            }
+        }
         val recent = valid.filter { it.timestamp >= startOfDays(minOf(days, 30)) }
         val snacks = recent.filter { it.foodKind == FoodKind.SNACK && it.classifiedType == EventType.UNHEALTHY }
         val evening = snacks.count { hour(it.timestamp) in 20..23 }

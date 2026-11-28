@@ -46,6 +46,6 @@ fun InsightsScreen(model: CounterViewModel, startOfDays: (Int) -> Long, hour: (L
                 Text("תובנות משקל — אזור מוגן", style = UiTypography.secondaryAction)
             }
         }
-        item { Text("ניתוח מקומי של הדיווחים בלבד, עד 60 ימים. היעדר דיווח אינו מעיד על היעדר פעילות. אינו ייעוץ רפואי.", style = UiTypography.supporting) }
+        item { Text("ניתוח מקומי של הדיווחים בלבד, כולל ההיסטוריה המצטברת. היעדר דיווח אינו מעיד על היעדר פעילות. אינו ייעוץ רפואי.", style = UiTypography.supporting) }
     }
 }

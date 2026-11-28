@@ -13,6 +13,10 @@ class InsightEngineTest {
     @Test fun adaptiveEmptyHistory() {
         assertTrue(InsightEngine.adaptive(emptyList(), 180, { 200L - it * 100L }) { 21 }.isEmpty())
     }
+    @Test fun adaptiveIncludesOlderHistory() {
+        val events = (1L..10L).flatMap { listOf(EatingEvent(it, -10000, EventType.UNHEALTHY, foodKind = FoodKind.MEAL), EatingEvent(it+10, 150, EventType.HEALTHY, foodKind = FoodKind.MEAL)) }
+        assertTrue(InsightEngine.adaptive(events, 180, { 200L - it * 100L }) { 12 }.any { it.title.contains("מצטבר") })
+    }
     @Test fun insufficientDataProducesNoInsights() {
         assertTrue(InsightEngine.analyze(emptyList(), 100, 0, 200) { 21 }.isEmpty())
     }

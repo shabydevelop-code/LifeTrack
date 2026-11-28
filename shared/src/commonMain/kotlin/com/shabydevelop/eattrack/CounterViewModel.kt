@@ -144,7 +144,7 @@ class CounterViewModel(private val repository: EatingDataSource, private val clo
                 val events = mutableListOf<EatingEvent>()
                 var cursor: EatingEvent? = null
                 do {
-                    val page = repository.historyPage(60, null, cursor)
+                    val page = repository.historyPage(null, null, cursor)
                     events.addAll(page.events)
                     cursor = page.events.lastOrNull()
                 } while (page.hasMore && cursor != null)
