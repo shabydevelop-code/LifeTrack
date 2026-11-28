@@ -48,6 +48,7 @@ object UiSpacing {
     val homeTopGap = normal
     val homeBannerGap = medium
     val homeSummaryGap = screen
+    val headerLogo = 32.dp
     val aboutLogo = 64.dp
     val homeBannerMinHeight = 64.dp
     val homeBannerMaxHeight = 100.dp
@@ -164,7 +165,7 @@ fun ReportAction(label: String, color: Color, enabled: Boolean, protected: Boole
 }
 
 @Composable
-fun AppHeader(title: String, onMenu: () -> Unit) {
+fun AppHeader(title: String, onMenu: () -> Unit, logo: @Composable () -> Unit = {}) {
     Row(
         Modifier.fillMaxWidth().background(UiColors.appHeader).padding(horizontal = UiSpacing.normal),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
@@ -179,9 +180,13 @@ fun AppHeader(title: String, onMenu: () -> Unit) {
                     strokeWidth = UiSpacing.tiny.toPx())
             }
         }
-        Text(title, modifier = Modifier.weight(1f).padding(vertical = UiSpacing.screen).semantics { heading() },
-            color = Color.White, style = UiTypography.screenTitle,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Row(Modifier.weight(1f).padding(vertical = UiSpacing.screen),
+            horizontalArrangement = Arrangement.spacedBy(UiSpacing.normal, androidx.compose.ui.Alignment.CenterHorizontally),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text(title, modifier = Modifier.semantics { heading() }, color = Color.White,
+                style = UiTypography.screenTitle, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            logo()
+        }
         Spacer(Modifier.width(UiSpacing.touch))
     }
 }

@@ -36,6 +36,12 @@ internal fun EatingNavigation(model: CounterViewModel) {
                 popUpTo(nav.graph.findStartDestination().id)
                 launchSingleTop = true
             }
+        }, headerLogo = {
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(R.drawable.lifetrack_logo),
+                contentDescription = null,
+                modifier = Modifier.size(UiSpacing.headerLogo)
+            )
         }) {
                 NavHost(navController = nav, startDestination = "home", modifier = Modifier.fillMaxSize()) {
                     composable("home") { CounterScreen(model.report, model.error, model::increment, model::addActivity, model::addWater, model.busy, model::addFood, banner = { HomeBanner(it) }) { nav.navigate("weight") } }

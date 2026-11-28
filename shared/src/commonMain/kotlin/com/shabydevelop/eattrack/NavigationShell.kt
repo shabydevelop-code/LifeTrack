@@ -18,7 +18,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.ui.platform.LocalAccessibilityManager
 
 @Composable
-fun NavigationShell(model: CounterViewModel, route: String, drawer: DrawerState, version: String, clock: AppClock, successFeedback: () -> Unit, animationsEnabled: () -> Boolean, navigate: (String) -> Unit, destination: @Composable () -> Unit) {
+fun NavigationShell(model: CounterViewModel, route: String, drawer: DrawerState, version: String, clock: AppClock, successFeedback: () -> Unit, animationsEnabled: () -> Boolean, navigate: (String) -> Unit, headerLogo: @Composable () -> Unit = {}, destination: @Composable () -> Unit) {
     val scope = rememberCoroutineScope()
     val accessibilityManager = LocalAccessibilityManager.current
     val successDuration = accessibilityManager?.calculateRecommendedTimeoutMillis(
@@ -89,6 +89,7 @@ fun NavigationShell(model: CounterViewModel, route: String, drawer: DrawerState,
             Column(Modifier.fillMaxSize()) {
                 AppHeader(
                     title = "LifeTrack",
+                    logo = headerLogo,
                     onMenu = { scope.launch { drawer.open() } }
                 )
                 val screenTitle = when (route) {
