@@ -70,26 +70,13 @@ fun EditEventDialog(event: EatingEvent, model: CounterViewModel, clock: AppClock
             failed = false
             model.updateEvent(event.copy(timestamp = timestamp, type = type, foodKind = if (type.isFood) foodKind else null, healthyPercent = if (type.isFood) (if (type == EventType.HEALTHY) 100 else 0) else null, reasons = reasons.toList(), activity = if (type == EventType.AEROBIC) activity else null, minutes = if (type == EventType.AEROBIC) minutes.toInt() else 0, milliliters = if (type == EventType.WATER) water.toInt() else 0)) { ok -> if (ok) dismiss() else failed = true }
         }) { Text("שמירה", style = UiTypography.secondaryAction) } },
-        dismissButton = {
-            Row {
-                AppTextButton(color = UiColors.unhealthy, enabled = !model.busy, onClick = { confirmDelete = true }) { Text("מחיקה", style = UiTypography.secondaryAction) }
-                AppTextButton(enabled = !model.busy, onClick = dismiss) { Text("ביטול", style = UiTypography.secondaryAction) }
-            }
-        })
+        dismissButton = { EditDialogActions(!model.busy, dismiss) { confirmDelete = true } })
     if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text("מחיקת דיווח", style = UiTypography.sectionTitle) },
-            text = { Text("הדיווח יימחק לצמיתות. להמשיך?", style = UiTypography.body) },
-            confirmButton = {
-                AppTextButton(color = UiColors.unhealthy, enabled = !model.busy, onClick = {
-                    confirmDelete = false
-                    model.deleteEvent(event.id)
-                    dismiss()
-                }) { Text("מחיקה", style = UiTypography.secondaryAction) }
-            },
-            dismissButton = { AppTextButton(onClick = { confirmDelete = false }) { Text("ביטול", style = UiTypography.secondaryAction) } }
-        )
+        DeleteConfirmationDialog("מחיקת דיווח", "הדיווח יימחק לצמיתות. להמשיך?", !model.busy, { confirmDelete = false }) {
+            confirmDelete = false
+            model.deleteEvent(event.id)
+            dismiss()
+        }
     }
 }
 

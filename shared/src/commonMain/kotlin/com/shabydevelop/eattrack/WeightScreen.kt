@@ -73,20 +73,19 @@ fun WeightScreen(clock: AppClock, load: suspend (Int, WeightEntry?, (WeightDataS
         if (entries.isNotEmpty()) item {
             Row(Modifier.fillMaxWidth().tableSegment(top = true).tableHeaderBackground().padding(vertical = UiSpacing.normal).semantics { heading() }, verticalAlignment = Alignment.CenterVertically) {
                 TableLine(listOf(2f,1f), Modifier.weight(1f)) { i -> TableHeaderText(if (i == 0) "תאריך ושעה" else "ק״ג") }
-                TableHeaderText("פעולות", Modifier.width(UiSpacing.touch * 2), textAlign = TextAlign.Center)
+                Spacer(Modifier.width(UiSpacing.touch))
             }
         }
         itemsIndexed(entries, key = { _, entry -> entry.id }) { index, entry ->
             Column(Modifier.fillMaxWidth().tableSegment(bottom = index == entries.lastIndex)) {
                 val date = formatDateTime(entry.timestamp)
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                EditableTableRow(enabled = !busy, onEdit = {
+                    edit = entry
+                    input = editKg(entry.grams)
+                    timestamp = entry.timestamp
+                    add = true
+                }) {
                     TableLine(listOf(2f,1f), Modifier.weight(1f)) { i -> Text(if (i == 0) date else kg(entry.grams), style = UiTypography.tableCell) }
-                    TableRowActions("שקילה $date", !busy, {
-                        edit = entry
-                        input = editKg(entry.grams)
-                        timestamp = entry.timestamp
-                        add = true
-                    }, { delete = entry })
                 }
                 if (index != entries.lastIndex) HorizontalDivider()
             }
@@ -107,12 +106,14 @@ fun WeightScreen(clock: AppClock, load: suspend (Int, WeightEntry?, (WeightDataS
                 if (edit != null && timestamp > clock.nowMillis()) Text("לא ניתן לבחור מועד עתידי", color = MaterialTheme.colorScheme.error)
             } },
             confirmButton = { AppTextButton(onClick = { grams?.let { value -> val existing = edit; val time = timestamp; refresh { repo -> if (existing == null) repo.add(value) else repo.update(existing.copy(grams = value, timestamp = time)) } }; add = false }, enabled = grams != null && grams > 0 && timestamp <= clock.nowMillis() && !busy) { Text("שמירה") } },
-            dismissButton = { AppTextButton(onClick = { add = false }) { Text("ביטול") } })
+            dismissButton = { EditDialogActions(!busy, { add = false }, edit?.let { entry -> { delete = entry } }) })
     }
     delete?.let { entry ->
-        AlertDialog(onDismissRequest = { delete = null }, title = { Text("מחיקת שקילה") }, text = { Text("למחוק את השקילה?") },
-            confirmButton = { AppTextButton(onClick = { delete = null; refresh { it.delete(entry.id) } }, color = UiColors.unhealthy) { Text("מחיקה") } },
-            dismissButton = { AppTextButton(onClick = { delete = null }) { Text("ביטול") } })
+        DeleteConfirmationDialog("מחיקת שקילה", "השקילה תימחק לצמיתות. להמשיך?", !busy, { delete = null }) {
+            delete = null
+            add = false
+            refresh { it.delete(entry.id) }
+        }
     }
 }
 

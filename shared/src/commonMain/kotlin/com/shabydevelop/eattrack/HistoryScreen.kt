@@ -2,7 +2,6 @@ package com.shabydevelop.eattrack
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -95,13 +94,13 @@ fun HistoryScreen(model: CounterViewModel, formatDate: (Long) -> String, formatT
                     event.type == EventType.WATER -> "${event.milliliters} מ״ל"
                     else -> ""
                 }
-                Row(Modifier.fillMaxWidth().heightIn(min = UiSpacing.touch).clickable(enabled = !model.busy, onClickLabel = "עריכת דיווח", role = Role.Button) { pendingEdit = event }, verticalAlignment = Alignment.CenterVertically) {
+                EditableTableRow(enabled = !model.busy, onEdit = { pendingEdit = event }) {
                 HistoryCells(timeWidth, time, displayType, details.ifEmpty { "—" },
                     typeColor = when (event.classifiedType) { EventType.HEALTHY -> reportColors[0]; EventType.UNHEALTHY -> reportColors[1]; EventType.AVOIDED -> reportColors[2]; EventType.AEROBIC -> UiColors.aerobic; EventType.WATER -> UiColors.water },
                     modifier = Modifier.weight(1f).clearAndSetSemantics {
                         contentDescription = "$date, שעה $time, $displayType, " + if (details.isEmpty()) "ללא פרטים נוספים" else "פרטים: $details"
                     })
-                Text("‹", modifier = Modifier.width(UiSpacing.touch).clearAndSetSemantics {}, style = UiTypography.sectionTitle, textAlign = TextAlign.Center)
+
                 }
                 if (index != rows.lastIndex) HorizontalDivider()
                 }
