@@ -87,7 +87,11 @@ fun HistoryScreen(model: CounterViewModel, formatDate: (Long) -> String, formatT
                     Text(date, style = UiTypography.dateHeading, modifier = Modifier.fillMaxWidth().tableHeaderBackground().padding(horizontal = UiSpacing.normal, vertical = UiSpacing.small).semantics { heading() })
                 }
                 val time = formatTime(event.timestamp)
-                val displayType = if (event.type.isFood) event.foodKind?.label ?: "אכילה" else event.type.label
+                val displayType = when {
+                    event.type.isFood -> event.foodKind?.label ?: "אכילה"
+                    event.type == EventType.AVOIDED -> "ויתור"
+                    else -> event.type.label
+                }
                 val details = when {
                     event.type.isFood -> if (event.classifiedType == EventType.HEALTHY) "בריא" else "לא בריא"
                     event.type == EventType.AEROBIC -> "${event.activity?.label ?: ""} · ${event.minutes} דקות"
