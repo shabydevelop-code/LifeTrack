@@ -60,13 +60,17 @@ private fun HabitAction(action: HabitActionSpec, modifier: Modifier) {
         ),
         contentPadding = PaddingValues(horizontal = UiSpacing.compact, vertical = UiSpacing.compact)
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(UiSpacing.tiny)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiSpacing.small)) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(UiSpacing.tiny)) {
                 HabitIcon(action.symbol, LocalContentColor.current, UiSpacing.habitActionIcon)
-                if (action.protected) PrivacyIcon(color = LocalContentColor.current)
+                Text(action.label, style = UiTypography.primaryAction, textAlign = TextAlign.Center)
             }
-            Text(action.label, style = UiTypography.primaryAction, textAlign = TextAlign.Center)
+            if (action.protected) {
+                Box(Modifier.align(Alignment.TopEnd)) {
+                    HabitIcon(HabitSymbol.LOCK, LocalContentColor.current, 16.dp)
+                }
+            }
         }
     }
 }
