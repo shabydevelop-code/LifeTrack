@@ -105,11 +105,7 @@ fun WeightScreen(clock: AppClock, load: suspend (Int, WeightEntry?, (WeightDataS
     }
     if (add) {
         val grams = parseGrams(input)
-        EditOrDeleteDialog(confirmingDelete = delete != null, deleteTitle = "מחיקת שקילה",
-            deleteMessage = "השקילה תימחק לצמיתות. להמשיך?", enabled = !busy,
-            onCancelDelete = { delete = null },
-            onDelete = { delete?.let { entry -> delete = null; add = false; refresh { it.delete(entry.id) } } },
-            onDismissRequest = { add = false }, title = { Text(if (edit == null) "דיווח משקל חדש" else "עריכת שקילה", style = UiTypography.sectionTitle) },
+        AlertDialog(onDismissRequest = { add = false }, title = { Text(if (edit == null) "דיווח משקל חדש" else "עריכת שקילה", style = UiTypography.sectionTitle) },
             text = { Column(Modifier.visibleVerticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(UiSpacing.normal)) { OutlinedTextField(value = input, onValueChange = { input = it }, label = { Text("משקל בק״ג") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
                 if (edit != null) dateTimeFields(timestamp) { timestamp = it }
                 if (edit != null && timestamp > clock.nowMillis()) Text("לא ניתן לבחור מועד עתידי", color = MaterialTheme.colorScheme.error)
@@ -117,6 +113,12 @@ fun WeightScreen(clock: AppClock, load: suspend (Int, WeightEntry?, (WeightDataS
             confirmButton = { AppTextButton(onClick = { grams?.let { value -> val existing = edit; val time = timestamp; refresh { repo -> if (existing == null) repo.add(value) else repo.update(existing.copy(grams = value, timestamp = time)) } }; add = false }, enabled = grams != null && grams > 0 && timestamp <= clock.nowMillis() && !busy) { Text("שמירה") } },
             dismissButton = { EditDialogActions(!busy, { add = false }, edit?.let { entry -> { delete = entry } }) })
     }
-
+    delete?.let { entry ->
+        DeleteConfirmationDialog("מחיקת שקילה", "השקילה תימחק לצמיתות. להמשיך?", !busy, { delete = null }) {
+            delete = null
+            add = false
+            refresh { it.delete(entry.id) }
+        }
+    }
 }
 

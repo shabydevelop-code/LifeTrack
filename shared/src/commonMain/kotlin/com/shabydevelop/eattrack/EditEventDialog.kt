@@ -24,11 +24,7 @@ fun EditEventDialog(event: EatingEvent, model: CounterViewModel, clock: AppClock
     var failed by remember { mutableStateOf(false) }
     var confirmDelete by remember(event.id) { mutableStateOf(false) }
     val valid = timestamp <= clock.nowMillis() && (!type.isFood || foodKind != null) && (type != EventType.AEROBIC || (minutes.toIntOrNull() ?: 0) > 0) && (type != EventType.WATER || (water.toIntOrNull() ?: 0) > 0)
-    EditOrDeleteDialog(confirmingDelete = confirmDelete, deleteTitle = "מחיקת דיווח",
-        deleteMessage = "הדיווח יימחק לצמיתות. להמשיך?", enabled = !model.busy,
-        onCancelDelete = { confirmDelete = false },
-        onDelete = { confirmDelete = false; model.deleteEvent(event.id); dismiss() },
-        onDismissRequest = { if (!model.busy) dismiss() },
+    AlertDialog(onDismissRequest = { if (!model.busy) dismiss() },
         title = { Text("עריכת דיווח", style = UiTypography.screenTitle, modifier = Modifier.semantics { heading() }) },
         text = {
             Column(Modifier.visibleVerticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(UiSpacing.small)) {
@@ -75,7 +71,13 @@ fun EditEventDialog(event: EatingEvent, model: CounterViewModel, clock: AppClock
             model.updateEvent(event.copy(timestamp = timestamp, type = type, foodKind = if (type.isFood) foodKind else null, healthyPercent = if (type.isFood) (if (type == EventType.HEALTHY) 100 else 0) else null, reasons = reasons.toList(), activity = if (type == EventType.AEROBIC) activity else null, minutes = if (type == EventType.AEROBIC) minutes.toInt() else 0, milliliters = if (type == EventType.WATER) water.toInt() else 0)) { ok -> if (ok) dismiss() else failed = true }
         }) { Text("שמירה", style = UiTypography.secondaryAction) } },
         dismissButton = { EditDialogActions(!model.busy, dismiss) { confirmDelete = true } })
-
+    if (confirmDelete) {
+        DeleteConfirmationDialog("מחיקת דיווח", "הדיווח יימחק לצמיתות. להמשיך?", !model.busy, { confirmDelete = false }) {
+            confirmDelete = false
+            model.deleteEvent(event.id)
+            dismiss()
+        }
+    }
 }
 
 @Composable

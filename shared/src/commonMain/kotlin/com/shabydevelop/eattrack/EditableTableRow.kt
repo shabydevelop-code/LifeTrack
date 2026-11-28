@@ -48,32 +48,3 @@ fun DeleteConfirmationDialog(title: String, message: String, enabled: Boolean, o
         confirmButton = { AppTextButton(color = UiColors.unhealthy, enabled = enabled, onClick = onDelete) { Text("מחיקה", style = UiTypography.secondaryAction) } },
         dismissButton = { AppTextButton(onClick = onCancel) { Text("ביטול", style = UiTypography.secondaryAction) } })
 }
-
-@Composable
-fun EditOrDeleteDialog(
-    confirmingDelete: Boolean,
-    deleteTitle: String,
-    deleteMessage: String,
-    enabled: Boolean,
-    onCancelDelete: () -> Unit,
-    onDelete: () -> Unit,
-    onDismissRequest: () -> Unit,
-    title: @Composable () -> Unit,
-    text: @Composable () -> Unit,
-    confirmButton: @Composable () -> Unit,
-    dismissButton: @Composable () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = { if (confirmingDelete) onCancelDelete() else onDismissRequest() },
-        title = { if (confirmingDelete) Text(deleteTitle, style = UiTypography.sectionTitle) else title() },
-        text = { if (confirmingDelete) Text(deleteMessage, style = UiTypography.body) else text() },
-        confirmButton = {
-            if (confirmingDelete) AppTextButton(color = UiColors.unhealthy, enabled = enabled, onClick = onDelete) { Text("מחיקה", style = UiTypography.secondaryAction) }
-            else confirmButton()
-        },
-        dismissButton = {
-            if (confirmingDelete) AppTextButton(onClick = onCancelDelete) { Text("ביטול", style = UiTypography.secondaryAction) }
-            else dismissButton()
-        }
-    )
-}
