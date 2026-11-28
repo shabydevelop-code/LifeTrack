@@ -67,15 +67,7 @@ fun NavigationShell(model: CounterViewModel, route: String, drawer: DrawerState,
             ModalDrawerSheet(drawerShape = RectangleShape, windowInsets = WindowInsets(0, 0, 0, 0)) {
                 Column(Modifier.weight(1f).visibleVerticalScroll(rememberScrollState())) {
                 Text("LifeTrack", Modifier.padding(20.dp).semantics { heading() }, style = UiTypography.screenTitle)
-                listOf(
-                    MenuDestination("home", "מסך ראשי", HabitSymbol.HOME),
-                    MenuDestination("reports", "דוחות", HabitSymbol.REPORTS),
-                    MenuDestination("insights", "תובנות אישיות", HabitSymbol.INSIGHTS),
-                    MenuDestination("history", "היסטוריית דיווחים", HabitSymbol.HISTORY),
-                    MenuDestination("weight", "מעקב משקל", HabitSymbol.WEIGHT, true),
-                    MenuDestination("settings", "הגדרות", HabitSymbol.SETTINGS, true),
-                    MenuDestination("about", "אודות", HabitSymbol.INFO)
-                ).forEach { item ->
+                menuDestinations.forEach { item ->
                     AppMenuItem(item, route == item.route) {
                         navigate(item.route)
                         scope.launch { drawer.close() }
@@ -95,19 +87,9 @@ fun NavigationShell(model: CounterViewModel, route: String, drawer: DrawerState,
                     title = "LifeTrack",
                     onMenu = { scope.launch { drawer.open() } }
                 )
-                val screenTitle = when (route) {
-                    "reports" -> "דוחות"
-                    "insights" -> "תובנות אישיות"
-                    "weightInsights" -> "תובנות משקל"
-                    "history" -> "היסטוריית דיווחים"
-                    "settings" -> "הגדרות"
-                    "about" -> "אודות"
-                    "weight" -> "מעקב משקל"
-                    else -> null
-                }
-                screenTitle?.let {
-                    Text(it, Modifier.fillMaxWidth().background(UiColors.screenTitleBackground).padding(horizontal = UiSpacing.screen, vertical = UiSpacing.normal).semantics { heading() }, color = UiColors.primary, style = UiTypography.screenTitle)
-                }
+                val screen = if (route == "weightInsights") MenuDestination(route, "תובנות משקל", HabitSymbol.INSIGHTS, true)
+                    else menuDestinations.firstOrNull { it.route == route && it.route != "home" }
+                screen?.let { ScreenSubtitle(it) }
                 Box(Modifier.weight(1f)) { destination() }
             }
         }
@@ -118,6 +100,29 @@ fun NavigationShell(model: CounterViewModel, route: String, drawer: DrawerState,
 }
 
 private data class MenuDestination(val route: String, val label: String, val icon: HabitSymbol, val protected: Boolean = false)
+
+private val menuDestinations = listOf(
+                    MenuDestination("home", "מסך ראשי", HabitSymbol.HOME),
+                    MenuDestination("reports", "דוחות", HabitSymbol.REPORTS),
+                    MenuDestination("insights", "תובנות אישיות", HabitSymbol.INSIGHTS),
+                    MenuDestination("history", "היסטוריית דיווחים", HabitSymbol.HISTORY),
+                    MenuDestination("weight", "מעקב משקל", HabitSymbol.WEIGHT, true),
+                    MenuDestination("settings", "הגדרות", HabitSymbol.SETTINGS, true),
+                    MenuDestination("about", "אודות", HabitSymbol.INFO)
+                )
+
+@Composable
+private fun ScreenSubtitle(item: MenuDestination) {
+    Row(
+        Modifier.fillMaxWidth().background(UiColors.screenTitleBackground)
+            .padding(horizontal = UiSpacing.screen, vertical = UiSpacing.normal),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(UiSpacing.small)
+    ) {
+        HabitIcon(item.icon, UiColors.primary, 20.dp)
+        Text(item.label, Modifier.weight(1f).semantics { heading() }, color = UiColors.primary, style = UiTypography.screenTitle)
+    }
+}
 
 @Composable
 private fun AppMenuItem(item: MenuDestination, selected: Boolean, onClick: () -> Unit) {
