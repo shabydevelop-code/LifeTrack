@@ -25,7 +25,7 @@ fun CounterScreen(report: EatingReport, error: Boolean, increment: (EventType) -
             text = { Column(verticalArrangement = Arrangement.spacedBy(UiSpacing.normal)) {
                 listOf(true, false).forEach { healthy ->
                     AppOutlinedButton(onClick = { foodKind = null; addFood(kind, if (healthy) 100 else 0) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = UiSpacing.touch)) {
-                        Text(if (kind == FoodKind.MEAL) (if (healthy) "בריאה" else "לא בריאה") else (if (healthy) "בריא" else "לא בריא"), color = if (healthy) UiColors.healthy else UiColors.unhealthy, style = UiTypography.secondaryAction)
+                        Text(kind.healthLabel(healthy), color = if (healthy) UiColors.healthy else UiColors.unhealthy, style = UiTypography.secondaryAction)
                     }
                 }
             } }, confirmButton = {}, dismissButton = { AppTextButton(onClick = { foodKind = null }) { Text("ביטול", style = UiTypography.secondaryAction) } })

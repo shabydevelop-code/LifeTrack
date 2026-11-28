@@ -93,7 +93,7 @@ fun HistoryScreen(model: CounterViewModel, formatDate: (Long) -> String, formatT
                     else -> event.type.label
                 }
                 val details = when {
-                    event.type.isFood -> if (event.classifiedType == EventType.HEALTHY) "בריא" else "לא בריא"
+                    event.type.isFood -> event.foodKind.healthLabel(event.classifiedType == EventType.HEALTHY)
                     event.type == EventType.AEROBIC -> "${event.activity?.label ?: ""} · ${event.minutes} דקות"
                     event.type == EventType.WATER -> "${event.milliliters} מ״ל"
                     else -> ""
