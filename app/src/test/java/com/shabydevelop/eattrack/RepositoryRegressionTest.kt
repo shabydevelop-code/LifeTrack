@@ -27,7 +27,7 @@ class RepositoryRegressionTest {
         val next = repo.historyPage(null, EventType.HEALTHY, first.events.last())
         assertEquals(5, next.events.size)
         assertFalse(next.hasMore)
-        assertEquals(ids.reversed(), (first.events + next.events).map { it.id })
+        assertEquals(ids, (first.events + next.events).map { it.id })
         val report = repo.report()
         assertEquals(35L, report.healthyToday)
         assertEquals(250L, report.water.today.milliliters)
@@ -39,6 +39,25 @@ class RepositoryRegressionTest {
         assertEquals(0L, repo.count(EventType.WATER))
         repo.reset()
         assertEquals(0L, repo.count(EventType.HEALTHY))
+    }
+
+    @Test fun historyOrdersDaysDescendingAndTimesAscendingAcrossPages() {
+        val repo = EatingRepository(context)
+        val today = PlatformDateTime.startOfDays(1)
+        val yesterday = PlatformDateTime.startOfDays(2)
+        val ids = (0 until 35).map { repo.addEvent(EventType.HEALTHY) }
+        val old = repo.addEvent(EventType.HEALTHY)
+        EatingDatabase(context).use { helper ->
+            ids.forEachIndexed { index, id ->
+                helper.writableDatabase.execSQL("UPDATE unhealthy_eating_events SET created_at = ? WHERE id = ?", arrayOf(today + (34 - index) * 60000L, id))
+            }
+            helper.writableDatabase.execSQL("UPDATE unhealthy_eating_events SET created_at = ? WHERE id = ?", arrayOf(yesterday + 60000L, old))
+        }
+        val first = repo.historyPage(null, EventType.HEALTHY, null)
+        val next = repo.historyPage(null, EventType.HEALTHY, first.events.last())
+        assertTrue(first.hasMore)
+        assertFalse(next.hasMore)
+        assertEquals(ids.reversed() + old, (first.events + next.events).map { it.id })
     }
 
     @Test fun weightPaginationAndEatingResetIsolation() {
