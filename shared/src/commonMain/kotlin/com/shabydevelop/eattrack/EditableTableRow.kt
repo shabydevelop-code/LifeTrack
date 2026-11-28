@@ -44,7 +44,7 @@ fun EditDialogActions(enabled: Boolean, onCancel: () -> Unit, onDelete: (() -> U
 fun DeleteConfirmationDialog(title: String, message: String, enabled: Boolean, onCancel: () -> Unit, onDelete: () -> Unit) {
     AlertDialog(onDismissRequest = onCancel,
         title = { Text(title, style = UiTypography.sectionTitle) },
-        text = { DisableDialogWindowAnimation(); Text(message, style = UiTypography.body) },
+        text = { Text(message, style = UiTypography.body) },
         confirmButton = { AppTextButton(color = UiColors.unhealthy, enabled = enabled, onClick = onDelete) { Text("מחיקה", style = UiTypography.secondaryAction) } },
         dismissButton = { AppTextButton(onClick = onCancel) { Text("ביטול", style = UiTypography.secondaryAction) } })
 }
