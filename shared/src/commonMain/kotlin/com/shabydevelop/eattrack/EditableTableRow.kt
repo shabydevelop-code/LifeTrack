@@ -26,7 +26,7 @@ fun EditableTableRow(enabled: Boolean, onEdit: () -> Unit, content: @Composable 
                 val tipX = size.width * if (rtl) 0.35f else 0.65f
                 val tip = Offset(tipX, size.height * 0.5f)
                 drawLine(tint, Offset(startX, size.height * 0.2f), tip, strokeWidth = 1.5.dp.toPx(), cap = StrokeCap.Round)
-                drawLine(tint, tip, Offset(startX, size.height * 0.8f), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+                drawLine(tint, tip, Offset(startX, size.height * 0.8f), strokeWidth = 1.5.dp.toPx(), cap = StrokeCap.Round)
             }
         }
     }
@@ -47,4 +47,33 @@ fun DeleteConfirmationDialog(title: String, message: String, enabled: Boolean, o
         text = { Text(message, style = UiTypography.body) },
         confirmButton = { AppTextButton(color = UiColors.unhealthy, enabled = enabled, onClick = onDelete) { Text("מחיקה", style = UiTypography.secondaryAction) } },
         dismissButton = { AppTextButton(onClick = onCancel) { Text("ביטול", style = UiTypography.secondaryAction) } })
+}
+
+@Composable
+fun EditOrDeleteDialog(
+    confirmingDelete: Boolean,
+    deleteTitle: String,
+    deleteMessage: String,
+    enabled: Boolean,
+    onCancelDelete: () -> Unit,
+    onDelete: () -> Unit,
+    onDismissRequest: () -> Unit,
+    title: @Composable () -> Unit,
+    text: @Composable () -> Unit,
+    confirmButton: @Composable () -> Unit,
+    dismissButton: @Composable () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = { if (confirmingDelete) onCancelDelete() else onDismissRequest() },
+        title = { if (confirmingDelete) Text(deleteTitle, style = UiTypography.sectionTitle) else title() },
+        text = { if (confirmingDelete) Text(deleteMessage, style = UiTypography.body) else text() },
+        confirmButton = {
+            if (confirmingDelete) AppTextButton(color = UiColors.unhealthy, enabled = enabled, onClick = onDelete) { Text("מחיקה", style = UiTypography.secondaryAction) }
+            else confirmButton()
+        },
+        dismissButton = {
+            if (confirmingDelete) AppTextButton(onClick = onCancelDelete) { Text("ביטול", style = UiTypography.secondaryAction) }
+            else dismissButton()
+        }
+    )
 }
