@@ -33,7 +33,7 @@ class EatingRepository(context: Context) : EatingDataSource {
     }
 
     override fun saveReasons(id: Long, reasons: Set<EatingReason>, type: EventType) {
-        val values = ContentValues().apply { put("reasons", reasons.sortedBy { it.ordinal }.joinToString(",") { it.name }) }
+        val values = ContentValues().apply { put("reasons", if (type.supportsReasons) reasons.sortedBy { it.ordinal }.joinToString(",") { it.name } else "") }
         if (db.writableDatabase.update("unhealthy_eating_events", values, "id = ? AND event_type = ?", arrayOf(id.toString(), type.name)) != 1)
             throw android.database.SQLException("Report not found")
     }
@@ -46,7 +46,7 @@ class EatingRepository(context: Context) : EatingDataSource {
             put("event_type", event.type.name)
             put("food_kind", if (event.type.isFood) event.foodKind?.name ?: "" else "")
             if (event.type.isFood) put("healthy_percent", event.healthyPercent ?: if (event.type == EventType.HEALTHY) 100 else 0) else putNull("healthy_percent")
-            put("reasons", if (event.type.isFood || event.type == EventType.AVOIDED) event.reasons.joinToString(",") { it.name } else "")
+            put("reasons", if (event.classifiedType.supportsReasons) event.reasons.joinToString(",") { it.name } else "")
             put("activity_kind", if (aerobic) event.activity!!.name else "")
             put("minutes", if (aerobic) event.minutes else 0)
             put("milliliters", if (event.type == EventType.WATER) event.milliliters else 0)

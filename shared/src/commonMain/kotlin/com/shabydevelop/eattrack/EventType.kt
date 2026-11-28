@@ -10,3 +10,6 @@ internal fun FoodKind?.healthLabel(healthy: Boolean): String =
     } else {
         if (healthy) "בריאה" else "לא בריאה"
     }
+
+val EventType.supportsReasons: Boolean
+    get() = this == EventType.UNHEALTHY || this == EventType.AVOIDED
