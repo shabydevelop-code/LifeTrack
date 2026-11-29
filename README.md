@@ -67,7 +67,7 @@ No local repository checkout or APK rebuild is required. Requires Python 3 and o
 Download or update the standalone tool in the existing local working directory:
 
 ```powershell
-New-Item -ItemType Directory -Force "C:\yossi\ChatGpt\LifeTrack" | Out-Null; Invoke-WebRequest -Uri "https://raw.githubusercontent.com/shabydevelop-code/LifeTrack/96d46674a087f0409ea369d48c60ff49e1e40d7b/scripts/load_test.py" -OutFile "C:\yossi\ChatGpt\LifeTrack\load_test.py" -ErrorAction Stop
+New-Item -ItemType Directory -Force "C:\yossi\ChatGpt\LifeTrack" | Out-Null; Invoke-WebRequest -Uri "https://raw.githubusercontent.com/shabydevelop-code/LifeTrack/2518c8e797b126cc5418a141dfb194e69ce3340c/scripts/load_test.py" -OutFile "C:\yossi\ChatGpt\LifeTrack\load_test.py" -ErrorAction Stop
 ```
 
 Start a test session with 10,000 synthetic events and 365 weight entries spread over one year:
@@ -92,4 +92,4 @@ Restore the original database:
 python C:\yossi\ChatGpt\LifeTrack\load_test.py RESTORE
 ```
 
-RESTORE verifies the backup and device, stops the app, reinstalls the original database and checks its SHA-256 hash. Reopen the app and verify the original reports and weights. Retain the backup until restoration is verified. After successful RESTORE, move the backup directory to a private location outside the repository before another START; never remove it while a test session is active. Do not commit databases or backups to Git.
+RESTORE verifies the backup and device, stops the app, reinstalls the original database and checks its SHA-256 hash. Reopen the app and verify the original reports and weights. Retain the backup until restoration is verified. After successful RESTORE, the next START automatically rotates the inactive backup only after preparing and verifying the new snapshot. Active backups block START; never remove them. If installation fails, the previous backup is retained as well. Do not commit databases or backups to Git.
