@@ -32,6 +32,8 @@ Initial pairing (only if not already paired; use the pairing IP and port display
 & "C:\platform-tools\adb.exe" pair IP:PORT
 ```
 
+If installation reports `adb.exe: no devices/emulators found`, first turn Wireless debugging off and back on on the phone, then verify the connection with `adb devices`. This may restore an already paired device without re-pairing.
+
 For an already paired device, discover the current connection endpoint if automatic connection is unavailable:
 
 ```powershell
