@@ -1,5 +1,8 @@
 package com.shabydevelop.eattrack
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.liveRegion
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
@@ -268,5 +271,19 @@ fun CompactSummary(label: String, count: Long, modifier: Modifier = Modifier) {
             Text(count.toString(), color = metricColor(count == 0L), style = UiTypography.counter,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
+    }
+}
+
+
+@androidx.compose.runtime.Composable
+fun AppLoadingIndicator() {
+    androidx.compose.foundation.layout.Column(
+        modifier = androidx.compose.ui.Modifier.fillMaxWidth(),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(UiSpacing.small),
+        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
+    ) {
+        androidx.compose.material3.Text("טוען נתונים...", style = UiTypography.body,
+            modifier = androidx.compose.ui.Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite })
+        androidx.compose.material3.LinearProgressIndicator(androidx.compose.ui.Modifier.fillMaxWidth())
     }
 }

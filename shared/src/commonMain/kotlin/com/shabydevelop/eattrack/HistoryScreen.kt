@@ -119,8 +119,8 @@ fun HistoryScreen(model: CounterViewModel, formatDate: (Long) -> String, formatT
             }
             if (rows.isEmpty()) item(key = "table-bottom") { Box(Modifier.fillMaxWidth().height(UiSpacing.large).tableSegment(bottom = true)) }
             item(key = "table-gap") { Spacer(Modifier.height(UiSpacing.normal)) }
-            if (loading) item { Text("טוען דיווחים", Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
-            if (error) item { Text("לא ניתן לטעון דיווחים", Modifier.semantics { liveRegion = LiveRegionMode.Polite }); AppOutlinedButton(onClick = { retry++ }) { Text("נסה שוב") } }
+            if (loading) item { AppLoadingIndicator() }
+            if (error && !loading) item { Text("לא ניתן לטעון דיווחים", Modifier.semantics { liveRegion = LiveRegionMode.Polite }); AppOutlinedButton(onClick = { loading = true; error = false; retry++ }) { Text("נסה שוב") } }
             if (!loading && !error && rows.isEmpty()) item { Text("אין דיווחים בתקופה שנבחרה") }
             if (more && !loading && !error) item { AppOutlinedButton(onClick = { loading = true; pageCount++ }, modifier = Modifier.fillMaxWidth().heightIn(min = UiSpacing.touch)) { Text(selectedPeriod.moreLabel) } }
     }

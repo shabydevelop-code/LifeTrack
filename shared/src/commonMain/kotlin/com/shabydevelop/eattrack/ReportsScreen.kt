@@ -86,8 +86,8 @@ fun ReportsScreen(report: EatingReport, error: Boolean, loadPage: suspend (Int?,
             }
         }
         if (!loading && !failed && pages.all { it.days.isEmpty() }) item { Text(if (report.totalLabel == "אין דיווחים") "טרם החלה תקופת המעקב" else "אין דיווחים לתקופה זו", style = UiTypography.body) }
-        if (loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-        if ((failed || (more && !loading))) item { AppTextButton(onClick = { request++ }) { Text(if (failed) "טעינה מחדש" else selectedPeriod.moreLabel, style = UiTypography.body) } }
+        if (loading) item { AppLoadingIndicator() }
+        if (!loading && (failed || more)) item { AppTextButton(onClick = { loading = true; failed = false; request++ }) { Text(if (failed) "טעינה מחדש" else selectedPeriod.moreLabel, style = UiTypography.body) } }
     }
 }
 

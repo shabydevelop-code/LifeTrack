@@ -87,7 +87,6 @@ fun WeightScreen(clock: AppClock, load: suspend (Int, WeightEntry?, (WeightDataS
             Spacer(Modifier.height(UiSpacing.normal))
         }
         if (error) item { Text("לא ניתן להשלים את הפעולה", color = MaterialTheme.colorScheme.error); Spacer(Modifier.height(UiSpacing.normal)) }
-        if (busy) item { CircularProgressIndicator(); Spacer(Modifier.height(UiSpacing.normal)) }
         if (!busy && !error && entries.isEmpty()) item { Text("אין שקילות בתקופה שנבחרה") }
         if (entries.isNotEmpty()) item {
             Row(Modifier.fillMaxWidth().tableSegment(top = true).tableHeaderBackground().padding(vertical = UiSpacing.normal).semantics { heading() }, verticalAlignment = Alignment.CenterVertically) {
@@ -109,6 +108,7 @@ fun WeightScreen(clock: AppClock, load: suspend (Int, WeightEntry?, (WeightDataS
                 if (index != entries.lastIndex) HorizontalDivider()
             }
         }
+        if (busy) item { AppLoadingIndicator(); Spacer(Modifier.height(UiSpacing.normal)) }
         if (more && !busy && !error) item {
             Spacer(Modifier.height(UiSpacing.normal))
             AppOutlinedButton(onClick = { refresh(append = true) }, modifier = Modifier.fillMaxWidth()) { Text(ReportPeriod.fromDays(period).moreLabel) }
