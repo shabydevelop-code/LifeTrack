@@ -30,4 +30,29 @@ class InsightEngineTest {
         val events = (1L..10L).flatMap { listOf(EatingEvent(it, 50, EventType.UNHEALTHY, foodKind = FoodKind.MEAL), EatingEvent(it+10, 150, EventType.HEALTHY, foodKind = FoodKind.MEAL)) }
         assertEquals(1, InsightEngine.analyze(events, 100, 0, 200) { 12 }.size)
     }
+    @Test fun dailyAerobicShowsEveryReportAndTotal() {
+        val events = listOf(60,11,15,57).mapIndexed { i, minutes ->
+            EatingEvent(i.toLong(), 110L+i, EventType.AEROBIC, minutes = minutes)
+        }
+        val result = InsightEngine.forPeriod(events, ReportPeriod.DAILY, 180, { 200L-it*100L }) { 12 }.single()
+        assertEquals(listOf(60.0,11.0,15.0,57.0), result.trend!!.values)
+        assertTrue(result.trend!!.bars)
+        assertNull(result.trend!!.summary)
+        assertTrue(result.value!!.startsWith("143 "))
+    }
+    @Test fun weeklyTotalsIncludeTodayAndZeroDays() {
+        val events = listOf(EatingEvent(1, 110, EventType.AEROBIC, minutes = 60), EatingEvent(2, -90, EventType.AEROBIC, minutes = 11))
+        val series = InsightEngine.forPeriod(events, ReportPeriod.WEEKLY, 180, { 200L-it*100L }) { 12 }.single().trend!!
+        assertEquals(listOf(0.0,0.0,0.0,0.0,11.0,0.0,60.0), series.values)
+    }
+    @Test fun calendarBucketsIncludeEmptyMonths() {
+        fun date(month: Int, day: Int): Long = java.util.Calendar.getInstance().apply {
+            clear(); set(2026, month, day)
+        }.timeInMillis
+        val buckets = calendarInsightBuckets(date(0, 15), date(11, 20))
+        assertEquals(12, buckets.size)
+        assertEquals(date(0,15), buckets.first().start)
+        assertEquals(date(1,1), buckets[1].start)
+        assertTrue(buckets.last().label.contains("חלקי"))
+    }
 }
