@@ -2,6 +2,8 @@ package com.shabydevelop.eattrack
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.selectable
@@ -18,6 +20,9 @@ import androidx.compose.ui.unit.dp
 fun ActivityDialog(busy: Boolean, dismiss: () -> Unit, save: (ActivityKind, Int) -> Unit) {
     var kind by rememberSaveable { mutableStateOf(ActivityKind.WALK.name) }
     var minutes by rememberSaveable { mutableIntStateOf(30) }
+    var custom by rememberSaveable { mutableStateOf(false) }
+    var customInput by rememberSaveable { mutableStateOf("") }
+    val duration = if (custom) customInput.toIntOrNull()?.takeIf { it > 0 } else minutes
     AlertDialog(onDismissRequest = dismiss,
         title = { Text("פעילות אירובית", color = UiColors.aerobic, style = UiTypography.sectionTitle) },
         text = {
@@ -36,17 +41,24 @@ fun ActivityDialog(busy: Boolean, dismiss: () -> Unit, save: (ActivityKind, Int)
                     (10..60 step 10).toList().chunked(3).forEach { pair ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(UiSpacing.small)) {
                             pair.forEach { value ->
-                                Row(Modifier.weight(1f).heightIn(min = UiSpacing.touch).selectable(minutes == value, role = Role.RadioButton, onClick = { minutes = value }), verticalAlignment = Alignment.CenterVertically) {
-                                    RadioButton(selected = minutes == value, onClick = null)
+                                Row(Modifier.weight(1f).heightIn(min = UiSpacing.touch).selectable(!custom && minutes == value, enabled = !busy, role = Role.RadioButton, onClick = { minutes = value; custom = false }), verticalAlignment = Alignment.CenterVertically) {
+                                    RadioButton(selected = !custom && minutes == value, onClick = null, enabled = !busy)
                                     Text(value.toString(), style = UiTypography.body)
                                 }
                             }
                         }
                     }
+                    Row(Modifier.fillMaxWidth().heightIn(min = UiSpacing.touch).selectable(custom, enabled = !busy, role = Role.RadioButton, onClick = { custom = true }), verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = custom, onClick = null, enabled = !busy)
+                        Text("משך אחר", style = UiTypography.body)
+                    }
                 }
+                if (custom) OutlinedTextField(value = customInput, onValueChange = { customInput = it.filter(Char::isDigit) }, enabled = !busy, singleLine = true,
+                    label = { Text("משך הפעילות בדקות") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    isError = customInput.isNotEmpty() && duration == null, modifier = Modifier.fillMaxWidth())
             }
         },
-        confirmButton = { AppTextButton(enabled = !busy, onClick = { save(ActivityKind.valueOf(kind), minutes) }) { Text("שמירה", style = UiTypography.secondaryAction) } },
+        confirmButton = { AppTextButton(enabled = !busy && duration != null, onClick = { duration?.let { save(ActivityKind.valueOf(kind), it) } }) { Text("שמירה", style = UiTypography.secondaryAction) } },
         dismissButton = { AppTextButton(onClick = dismiss) { Text("ביטול", style = UiTypography.secondaryAction) } })
 }
 
