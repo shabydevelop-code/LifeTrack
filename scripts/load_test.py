@@ -1,4 +1,5 @@
 """Windows external load test; Python 3 standard library only."""
+from contextlib import closing
 import argparse, hashlib, pathlib, random, sqlite3, subprocess, time, json, tempfile, shutil, uuid
 ADB = r"C:\platform-tools\adb.exe"
 PKG = "com.shabydevelop.eattrack"
@@ -15,7 +16,7 @@ def stop():
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 def check(path):
-    with sqlite3.connect(path) as c:
+    with closing(sqlite3.connect(path)) as c:
         if c.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
             raise RuntimeError("Integrity check failed")
 def install(data):
@@ -94,7 +95,7 @@ def main():
     test.write_bytes(data)
     rng=random.Random(42)
     now=int(time.time()*1000)
-    with sqlite3.connect(test) as c:
+    with closing(sqlite3.connect(test)) as c, c:
         if c.execute("PRAGMA user_version").fetchone()[0] not in (10, 11):
             raise RuntimeError("Unsupported schema version")
         rows=[]
