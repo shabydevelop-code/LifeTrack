@@ -3,7 +3,7 @@ package com.shabydevelop.eattrack
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-data class TrendSeries(val values: List<Double?>, val labels: List<String>, val unit: String, val metric: String, val maximum: Double? = null, val summary: TrendSummary? = null, val positions: List<Double>? = null, val minimum: Double = 0.0, val weight: Boolean = false, val bars: Boolean = false)
+data class TrendSeries(val values: List<Double?>, val labels: List<String>, val unit: String, val metric: String, val maximum: Double? = null, val summary: TrendSummary? = null, val positions: List<Double>? = null, val minimum: Double = 0.0, val weight: Boolean = false, val bars: Boolean = false, val insight: String? = null)
 
 enum class TrendDirection { STABLE, UP, DOWN, VARIABLE, INSUFFICIENT }
 
@@ -34,6 +34,37 @@ internal expect fun calendarInsightBuckets(start: Long, now: Long): List<Insight
 
 internal object TrendInsightEngine {
     private data class Metric(val label: String, val unit: String, val kind: InsightKind, val matches: (EatingEvent) -> Boolean, val amount: (EatingEvent) -> Double = { 1.0 })
+    private fun describeReports(reports: List<EatingEvent>, metric: Metric, daily: Boolean, span: Int, startOfDays: (Int) -> Long, now: Long, hour: (Long) -> Int): String? {
+        if (daily) {
+            if (reports.size < 3) return null
+            val groups = reports.groupBy { hour(it.timestamp) / 6 }
+            val peak = groups.maxByOrNull { it.value.size } ?: return null
+            if (peak.value.size * 3 < reports.size * 2) return null
+            val label = listOf("בלילה", "בבוקר", "בצהריים", "בערב").getOrNull(peak.key) ?: return null
+            return "רוב הדיווחים היום נרשמו $label."
+        }
+        val completed = span - 1
+        val window = completed / 2
+        if (window < 3) return null
+        val end = startOfDays(1)
+        val middle = startOfDays(window + 1)
+        val start = startOfDays(window * 2 + 1)
+        val earlier = reports.filter { it.timestamp >= start && it.timestamp < middle }
+        val later = reports.filter { it.timestamp >= middle && it.timestamp < end }
+        if (earlier.size < 3 || later.size < 3) return null
+        val before = earlier.sumOf(metric.amount)
+        val after = later.sumOf(metric.amount)
+        if (before <= 0.0) return null
+        val change = ((after / before - 1) * 100).roundToInt()
+        if (abs(change) >= 20) {
+            val direction = if (change > 0) "עלייה" else "ירידה"
+            return "$direction של ${abs(change)}% בכמות המדווחת ב-$window הימים המלאים האחרונים לעומת $window הימים שקדמו להם."
+        }
+        val earlierDays = (1..window).count { offset -> earlier.any { it.timestamp >= startOfDays(window + offset + 1) && it.timestamp < startOfDays(window + offset) } }
+        val laterDays = (1..window).count { offset -> later.any { it.timestamp >= startOfDays(offset + 1) && it.timestamp < startOfDays(offset) } }
+        if (abs(laterDays - earlierDays) >= 2) return "כמות הדיווחים דומה, אך הם נפרסים על ${if (laterDays > earlierDays) "יותר" else "פחות"} ימים בתקופה האחרונה."
+        return "הכמות המדווחת נשארה דומה בשתי תקופות ההשוואה."
+    }
     fun analyze(events: List<EatingEvent>, period: ReportPeriod, now: Long, startOfDays: (Int) -> Long, hour: (Long) -> Int): List<PersonalInsight> {
         val selected = events.filter { it.timestamp in (period.dayLimit?.let(startOfDays) ?: Long.MIN_VALUE)..now }.sortedBy { it.timestamp }
         if (selected.isEmpty()) return emptyList()
@@ -81,7 +112,7 @@ internal object TrendInsightEngine {
                 else -> "כל עמודה: עד $width ימים"
             }
             PersonalInsight(metric.label, bucket, value = "${reports.sumOf(metric.amount).roundToInt()} ${metric.unit}", kind = metric.kind,
-                trend = TrendSeries(values, labels, metric.unit, metric.label, bars = true))
+                trend = TrendSeries(values, labels, metric.unit, metric.label, bars = true, insight = describeReports(reports, metric, daily, span, startOfDays, now, hour)))
         }
     }
 }
