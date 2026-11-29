@@ -50,7 +50,7 @@ internal fun TrendChart(series: TrendSeries) {
     val rawMax = (series.maximum ?: series.values.filterNotNull().maxOrNull() ?: 1.0).coerceAtLeast(rawMin + 1.0)
     val target = (rawMax - rawMin) / 4.0
     val magnitude = 10.0.pow(floor(log10(target)))
-    val step = (listOf(1.0, 2.0, 2.5, 5.0, 10.0).first { it * magnitude >= target } * magnitude).let { if (series.bars) it.coerceAtLeast(1.0).let { v -> ceil(v) } else it }
+    val step = (listOf(1.0, 2.0, 2.5, 5.0, 10.0).first { it * magnitude >= target } * magnitude).let { if (!series.weight) it.coerceAtLeast(1.0).let { v -> ceil(v) } else it }
     val min = floor(rawMin / step) * step
     val max = ceil(rawMax / step) * step
     val tickCount = ((max - min) / step).roundToInt()
@@ -124,7 +124,7 @@ internal fun TrendChart(series: TrendSeries) {
             val path = Path()
             var previous: Offset? = null
             series.values.forEachIndexed { i, v ->
-                if (v == null) {
+                if (v == null || (!series.weight && v == 0.0)) {
                     previous = null
                 } else {
                     val p = point(i,v)
