@@ -83,6 +83,6 @@ internal object PatternInsightEngine {
                     "${top.key.label}: ${top.value} מתוך ${reports.size} דיווחים שכללו סיבה.", "${pct(share)}%",
                     if (type == EventType.AVOIDED) InsightKind.AVOIDED else InsightKind.FOOD, "כדאי לשים לב למצבים שבהם הסיבה הזו חוזרת.")
         }
-        return candidates.sortedByDescending { it.score }.distinctBy { it.group }.take(3).map { it.insight }
+        return candidates.sortedByDescending { it.score }.distinctBy { it.group }.map { it.insight }
     }
 }
