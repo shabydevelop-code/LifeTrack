@@ -64,12 +64,19 @@ class EatingRepository(context: Context) : EatingDataSource {
     }
 
     override fun reset() {
-        db.writableDatabase.delete("unhealthy_eating_events", null, null)
+        val database = db.writableDatabase
+        database.beginTransaction()
+        try {
+            database.delete("unhealthy_eating_events", null, null)
+            database.delete("eating_events_archive", null, null)
+            database.setTransactionSuccessful()
+        } finally { database.endTransaction() }
     }
 
     override fun report(): EatingReport = reportPage(0, 0)
 
     override fun reportPage(days: Int?, offset: Int): EatingReport {
+        db.archiveExpired()
         val first = db.readableDatabase.rawQuery("SELECT MIN(created_at) FROM unhealthy_eating_events", null).use {
             if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else null
         }
@@ -149,6 +156,7 @@ class EatingRepository(context: Context) : EatingDataSource {
         queryHistory(days, null, before, true, kind)
 
     private fun queryHistory(days: Int?, type: EventType?, before: EatingEvent?, foodOnly: Boolean, kind: FoodKind?): HistoryPage {
+        db.archiveExpired()
         val clauses = mutableListOf<String>()
         val args = mutableListOf<String>()
         if (days != null) {
@@ -223,8 +231,13 @@ internal class EatingDatabase(context: Context) : SQLiteOpenHelper(context, "eat
 
     override fun onOpen(db: SQLiteDatabase) {
         super.onOpen(db)
+        archiveExpired(db)
+    }
+
+    internal fun archiveExpired(db: SQLiteDatabase = writableDatabase, now: Long = PlatformClock.nowMillis()) {
         if (db.isReadOnly) return
         val cutoff = java.util.Calendar.getInstance().apply {
+            timeInMillis = now
             set(java.util.Calendar.DAY_OF_MONTH, 1)
             set(java.util.Calendar.HOUR_OF_DAY, 0)
             set(java.util.Calendar.MINUTE, 0)
