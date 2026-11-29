@@ -8,6 +8,15 @@ object WeightInsightEngine {
 
     fun analyze(entries: List<WeightEntry>, day: (Long) -> String, period: ReportPeriod, kg: (Int) -> String): List<PersonalInsight> {
         val ordered = entries.sortedWith(compareBy<WeightEntry> { it.timestamp }.thenBy { it.id })
+        if (period == ReportPeriod.DAILY) {
+            if (ordered.isEmpty()) return emptyList()
+            val values = ordered.map { it.grams / 1000.0 }
+            val positions = ordered.map { (it.timestamp - ordered.first().timestamp) / 86400000.0 }
+            return listOf(PersonalInsight("משקל היום", "", kind = InsightKind.WEIGHT,
+                trend = TrendSeries(values, ordered.map { insightDate(it.timestamp, true) }, "ק״ג", "משקל",
+                    maximum = ceil(values.maxOrNull()!!) + 1,
+                    positions = positions, minimum = (floor(values.minOrNull()!!) - 1).coerceAtLeast(0.0), weight = true)))
+        }
         val daily = ordered.groupBy { day(it.timestamp) }.values.map { it.last() }
         if (daily.isEmpty()) return emptyList()
         if (daily.size == 1) return listOf(PersonalInsight("מדידה אחרונה", "", "${kg(daily.last().grams)} ק״ג", InsightKind.WEIGHT))
