@@ -31,6 +31,7 @@ fun ReportsScreen(report: EatingReport, error: Boolean, loadPage: suspend (Int?,
         } catch (e: RepositoryFailure) { failed = true }
         finally { loading = false }
     }
+    ScreenLoading(loading)
     val scrollState = androidx.compose.foundation.lazy.rememberLazyListState()
     LazyColumn(Modifier.fillMaxSize().lazyScrollIndicator(scrollState), state = scrollState, contentPadding = PaddingValues(UiSpacing.medium),
         verticalArrangement = Arrangement.Top) {
@@ -86,7 +87,7 @@ fun ReportsScreen(report: EatingReport, error: Boolean, loadPage: suspend (Int?,
             }
         }
         if (!loading && !failed && pages.all { it.days.isEmpty() }) item { Text(if (report.totalLabel == "אין דיווחים") "טרם החלה תקופת המעקב" else "אין דיווחים לתקופה זו", style = UiTypography.body) }
-        if (loading) item { AppLoadingIndicator() }
+
         if (!loading && (failed || more)) item { AppTextButton(onClick = { loading = true; failed = false; request++ }) { Text(if (failed) "טעינה מחדש" else selectedPeriod.moreLabel, style = UiTypography.body) } }
     }
 }

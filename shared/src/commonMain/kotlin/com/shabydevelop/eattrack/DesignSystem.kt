@@ -286,3 +286,21 @@ fun AppLoadingIndicator(message: String = "טוען נתונים...") {
         androidx.compose.material3.LinearProgressIndicator(androidx.compose.ui.Modifier.fillMaxWidth())
     }
 }
+
+
+// Loading registrations belong to the current navigation destination.
+internal class ScreenLoadingState {
+    val messages = androidx.compose.runtime.mutableStateMapOf<Any, String>()
+}
+
+internal val LocalScreenLoading = androidx.compose.runtime.staticCompositionLocalOf<ScreenLoadingState?> { null }
+
+@Composable
+internal fun ScreenLoading(loading: Boolean, message: String = "טוען נתונים...") {
+    val state = LocalScreenLoading.current
+    val token = androidx.compose.runtime.remember { Any() }
+    androidx.compose.runtime.DisposableEffect(state, token, loading, message) {
+        if (loading) state?.messages?.set(token, message)
+        onDispose { state?.messages?.remove(token) }
+    }
+}

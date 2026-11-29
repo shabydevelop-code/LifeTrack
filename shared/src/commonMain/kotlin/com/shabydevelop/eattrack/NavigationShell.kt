@@ -99,7 +99,15 @@ fun NavigationShell(model: CounterViewModel, route: String, drawer: DrawerState,
                 val screen = if (route == "weightInsights") MenuDestination(route, "תובנות משקל", HabitSymbol.INSIGHTS, true)
                     else menuDestinations.firstOrNull { it.route == route && it.route != "home" }
                 screen?.let { ScreenSubtitle(it) }
-                Box(Modifier.weight(1f)) { destination() }
+                val loadingState = remember(route) { ScreenLoadingState() }
+                loadingState.messages.values.firstOrNull()?.let { message ->
+                    Box(Modifier.fillMaxWidth().padding(horizontal = UiSpacing.screen, vertical = UiSpacing.small)) {
+                        AppLoadingIndicator(message)
+                    }
+                }
+                Box(Modifier.weight(1f)) {
+                    CompositionLocalProvider(LocalScreenLoading provides loadingState) { destination() }
+                }
             }
         }
         ConfettiEffect(model.celebrationSequence, when (model.celebrationType) { EventType.HEALTHY -> ConfettiStyle.Healthy; EventType.AEROBIC -> ConfettiStyle.Aerobic; EventType.WATER -> ConfettiStyle.Water; else -> ConfettiStyle.Avoided }, Modifier.matchParentSize()) { animationsEnabled() }

@@ -60,6 +60,7 @@ fun HistoryScreen(model: CounterViewModel, formatDate: (Long) -> String, formatT
         } catch (e: RepositoryFailure) { error = true }
         finally { loading = false }
     }
+    ScreenLoading(loading)
     val scrollState = androidx.compose.foundation.lazy.rememberLazyListState()
     val measurer = rememberTextMeasurer()
     val timeWidth = with(LocalDensity.current) {
@@ -119,7 +120,7 @@ fun HistoryScreen(model: CounterViewModel, formatDate: (Long) -> String, formatT
             }
             if (rows.isEmpty()) item(key = "table-bottom") { Box(Modifier.fillMaxWidth().height(UiSpacing.large).tableSegment(bottom = true)) }
             item(key = "table-gap") { Spacer(Modifier.height(UiSpacing.normal)) }
-            if (loading) item { AppLoadingIndicator() }
+
             if (error && !loading) item { Text("לא ניתן לטעון דיווחים", Modifier.semantics { liveRegion = LiveRegionMode.Polite }); AppOutlinedButton(onClick = { loading = true; error = false; retry++ }) { Text("נסה שוב") } }
             if (!loading && !error && rows.isEmpty()) item { Text("אין דיווחים בתקופה שנבחרה") }
             if (more && !loading && !error) item { AppOutlinedButton(onClick = { loading = true; pageCount++ }, modifier = Modifier.fillMaxWidth().heightIn(min = UiSpacing.touch)) { Text(selectedPeriod.moreLabel) } }

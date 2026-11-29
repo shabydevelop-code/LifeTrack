@@ -21,16 +21,16 @@ fun InsightsScreen(model: CounterViewModel, startOfDays: (Int) -> Long, hour: (L
         } catch (e: RepositoryFailure) { error = true }
         finally { loading = false }
     }
+    ScreenLoading(loading, "מנתח דיווחים...")
     val scroll = androidx.compose.foundation.lazy.rememberLazyListState()
     LazyColumn(Modifier.fillMaxSize().lazyScrollIndicator(scroll), state = scroll,
         contentPadding = PaddingValues(UiSpacing.screen), verticalArrangement = Arrangement.spacedBy(UiSpacing.medium)) {
         item { PeriodSelector(period, select = selectPeriod) }
-        if (loading) item { AppLoadingIndicator("מנתח דיווחים...") }
-        else if (error) item {
+        if (!loading && error) item {
             Text("לא ניתן לטעון תובנות", style = UiTypography.body, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             AppOutlinedButton(onClick = { loading = true; error = false; retry++ }) { Text("נסה שוב", style = UiTypography.secondaryAction) }
-        } else if (insights.isEmpty()) item { Text("אין מספיק דיווחים או דפוסים בולטים בתקופה שנבחרה.", style = UiTypography.body) }
-        else insights.forEach { insight ->
+        } else if (!loading && insights.isEmpty()) item { Text("אין מספיק דיווחים או דפוסים בולטים בתקופה שנבחרה.", style = UiTypography.body) }
+        else if (!loading) insights.forEach { insight ->
             item { InsightCard(insight) }
         }
         item {

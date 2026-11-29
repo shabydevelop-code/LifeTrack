@@ -59,6 +59,7 @@ fun WeightScreen(clock: AppClock, load: suspend (Int, WeightEntry?, (WeightDataS
         }
     }
     LaunchedEffect(Unit) { refresh() }
+    ScreenLoading(busy)
     val state = rememberLazyListState()
     LazyColumn(Modifier.fillMaxSize().lazyScrollIndicator(state), state = state, contentPadding = PaddingValues(UiSpacing.screen)) {
         item {
@@ -108,7 +109,7 @@ fun WeightScreen(clock: AppClock, load: suspend (Int, WeightEntry?, (WeightDataS
                 if (index != entries.lastIndex) HorizontalDivider()
             }
         }
-        if (busy) item { AppLoadingIndicator(); Spacer(Modifier.height(UiSpacing.normal)) }
+
         if (more && !busy && !error) item {
             Spacer(Modifier.height(UiSpacing.normal))
             AppOutlinedButton(onClick = { refresh(append = true) }, modifier = Modifier.fillMaxWidth()) { Text(ReportPeriod.fromDays(period).moreLabel) }

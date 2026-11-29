@@ -20,16 +20,16 @@ fun WeightInsightsScreen(period: Int, selectPeriod: (Int) -> Unit, load: suspend
         catch (e: RepositoryFailure) { error = true }
         finally { loading = false }
     }
+    ScreenLoading(loading, "מנתח מדידות...")
     val scroll = androidx.compose.foundation.lazy.rememberLazyListState()
     LazyColumn(Modifier.fillMaxSize().lazyScrollIndicator(scroll), state = scroll,
         contentPadding = PaddingValues(UiSpacing.screen), verticalArrangement = Arrangement.spacedBy(UiSpacing.medium)) {
         item { PeriodSelector(period, select = selectPeriod) }
-        if (loading) item { AppLoadingIndicator("מנתח מדידות...") }
-        else if (error) item {
+        if (!loading && error) item {
             Text("לא ניתן לטעון תובנות משקל", style = UiTypography.body)
             AppOutlinedButton(onClick = { loading = true; error = false; retry++ }) { Text("נסה שוב") }
-        } else if (insights.isEmpty()) item { Text("אין מדידות משקל בתקופה", style = UiTypography.body) }
-        else insights.forEach { insight ->
+        } else if (!loading && insights.isEmpty()) item { Text("אין מדידות משקל בתקופה", style = UiTypography.body) }
+        else if (!loading) insights.forEach { insight ->
             item { InsightCard(insight) }
         }
         item { InsightDisclaimer() }
