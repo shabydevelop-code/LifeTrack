@@ -19,6 +19,19 @@ object WeightInsightEngine {
         val summary = TrendSummary(direction, values.first(), values.last(), ceil(elapsed).toInt(), period == ReportPeriod.DAILY, daily.size, daily.size, agreement, daily.size >= 5 && elapsed >= 7, elapsed)
         val minimum = (floor(values.minOrNull()!!)-1).coerceAtLeast(0.0)
         val maximum = ceil(values.maxOrNull()!!)+1
-        return listOf(PersonalInsight("מגמת משקל", "", kind = InsightKind.WEIGHT, trend = TrendSeries(values, daily.map { day(it.timestamp) }, "ק״ג", "משקל", maximum, summary, positions, minimum, true)))
+        val chartGroups = when {
+            period != ReportPeriod.TOTAL || elapsed < 31 -> daily.map { listOf(it) }
+            elapsed < 90 -> ordered.groupBy { (it.timestamp - firstTime) / (7L * 86400000L) }.values.toList()
+            else -> {
+                val boundaries = calendarInsightBuckets(firstTime, PlatformClock.nowMillis()).map { it.start }
+                ordered.groupBy { entry ->
+                    val index = boundaries.binarySearch(entry.timestamp)
+                    if (index >= 0) index else -index - 2
+                }.filterKeys { it >= 0 }.values.toList()
+            }
+        }
+        val chartValues = chartGroups.map { group -> group.map { it.grams / 1000.0 }.average() }
+        val chartPositions = chartGroups.map { group -> group.map { (it.timestamp-firstTime)/86400000.0 }.average() }
+        return listOf(PersonalInsight("מגמת משקל", "", kind = InsightKind.WEIGHT, trend = TrendSeries(chartValues, chartGroups.map { day(it.first().timestamp) }, "ק״ג", "משקל", maximum, summary, chartPositions, minimum, true)))
     }
 }
