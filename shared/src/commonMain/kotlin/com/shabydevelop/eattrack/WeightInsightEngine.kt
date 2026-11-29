@@ -39,6 +39,10 @@ object WeightInsightEngine {
             TrendDirection.VARIABLE -> "נרשמו תנודות במשקל ללא מגמת שינוי עקבית."
             else -> null
         }
-        return listOf(PersonalInsight("מגמת משקל", "", kind = InsightKind.WEIGHT, trend = TrendSeries(chartValues, chartGroups.map { day(it.first().timestamp) }, "ק״ג", "משקל", maximum, summary, chartPositions, minimum, true, insight = insight)))
+        return listOf(PersonalInsight("מגמת משקל", "", kind = InsightKind.WEIGHT, trend = TrendSeries(chartValues, chartGroups.map { group ->
+            val first = insightDate(group.first().timestamp)
+            val last = insightDate(group.last().timestamp)
+            if (first == last) first else "$first – $last (ממוצע)"
+        }, "ק״ג", "משקל", maximum, summary, chartPositions, minimum, true, insight = insight)))
     }
 }
