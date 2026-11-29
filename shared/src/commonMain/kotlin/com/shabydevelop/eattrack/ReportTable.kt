@@ -78,7 +78,7 @@ fun TableHeading(labels: List<String>, weights: List<Float>) {
 
 @Composable
 fun MetricValue(value: String, color: Color, modifier: Modifier = Modifier) {
-    Text(value, modifier = modifier, color = color, style = UiTypography.tableCell, textAlign = TextAlign.Center)
+    Text(value, modifier = modifier, color = metricTextColor(value, color), style = UiTypography.tableCell, textAlign = TextAlign.Center)
 }
 
 private val periodWeights = listOf(1.15f, 0.8f, 1.35f, 0.8f, 1.35f, 0.7f)
@@ -133,7 +133,7 @@ fun PeriodTableRow(row: PeriodRow, showRanges: Boolean, firstLabel: String = "ת
                     Text(row.label, style = UiTypography.tableCell)
                     if (showRanges) Text(row.range, style = UiTypography.supporting)
 
-                } else MetricValue(values[i - 1].toString(), if (dated && values[i - 1] == 0L) MaterialTheme.colorScheme.onSurfaceVariant else colors[i - 1])
+                } else MetricValue(values[i - 1].toString(), colors[i - 1])
             }
 
     }
