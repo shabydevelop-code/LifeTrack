@@ -11,8 +11,18 @@ object PlatformReportCalendar {
             set(Calendar.HOUR_OF_DAY,0); set(Calendar.MINUTE,0); set(Calendar.SECOND,0); set(Calendar.MILLISECOND,0)
         }
         fun shifted(base: Calendar, days: Int) = (base.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, days) }
-        val week = shifted(today, -6)
-        val month = shifted(today, -29)
+        val trackingStart = first?.let { timestamp ->
+            (today.clone() as Calendar).apply {
+                timeInMillis = timestamp
+                set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+            }
+        }
+        fun boundedStart(days: Int): Calendar {
+            val requested = shifted(today, -(days - 1).coerceAtLeast(0))
+            return if (trackingStart != null && trackingStart.after(requested)) trackingStart else requested
+        }
+        val week = boundedStart(7)
+        val month = boundedStart(30)
         val short = SimpleDateFormat("dd/MM/yy", Locale.getDefault())
         val format = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
         return ReportPeriods(now.timeInMillis,today.timeInMillis,week.timeInMillis,month.timeInMillis,
@@ -20,8 +30,8 @@ object PlatformReportCalendar {
             format.format(month.time)+" – "+format.format(today.time),
             buildList {
                 var start = shifted(today, -offset)
-                val earliest = if (days == null) first ?: today.timeInMillis else shifted(today, -(days - 1).coerceAtLeast(0)).timeInMillis
-                while (days != 0 && size < 30 && shifted(start,1).timeInMillis > earliest) {
+                val earliest = if (days == null) trackingStart?.timeInMillis else boundedStart(days).timeInMillis
+                while (days != 0 && trackingStart != null && earliest != null && size < 30 && start.timeInMillis >= earliest) {
                     add(ReportDay(start.timeInMillis, shifted(start,1).timeInMillis, short.format(start.time)))
                     start = shifted(start,-1)
                 }
