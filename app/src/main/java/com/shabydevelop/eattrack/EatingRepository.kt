@@ -68,7 +68,9 @@ class EatingRepository(context: Context) : EatingDataSource {
     }
 
     override fun report(): EatingReport = buildEatingReport(
-        PlatformReportCalendar.snapshot(), countRange = ::countRange, count = ::count,
+        PlatformReportCalendar.snapshot(db.readableDatabase.rawQuery("SELECT MIN(created_at) FROM unhealthy_eating_events", null).use {
+            if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else null
+        }), countRange = ::countRange, count = ::count,
         first = db.readableDatabase.rawQuery("SELECT MIN(created_at) FROM unhealthy_eating_events WHERE event_type IN ('HEALTHY','UNHEALTHY','AVOIDED')", null).use {
             if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else null
         }, formatDate = PlatformDateTime::date, activityStats = ::activityStats, waterStats = ::waterStats, foodStats = ::foodStats, activityDurations = ::activityDurations

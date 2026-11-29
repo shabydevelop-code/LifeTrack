@@ -51,9 +51,9 @@ fun ActivityDialog(busy: Boolean, dismiss: () -> Unit, save: (ActivityKind, Int)
 }
 
 @Composable
-fun ActivitySummary(report: ActivityReport) {
-    val entries = listOf("היום" to report.today, "השבוע" to report.week, "החודש" to report.month, "מצטבר" to report.total)
-    val weights = List(4) { 1f }
+fun ActivitySummary(report: ActivityReport, period: Int? = null) {
+    val entries = listOf("יומי" to report.today, "שבועי" to report.week, "חודשי" to report.month, "מצטבר" to report.total).let { if (period == null) it else listOf(it[period]) }
+    val weights = List(entries.size) { 1f }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(UiSpacing.small)) {
         SectionHeader("סיכום פעילות אירובית (דק׳)", UiColors.aerobic)
         OutlinedCard(Modifier.fillMaxWidth()) {
@@ -71,7 +71,7 @@ fun ActivitySummary(report: ActivityReport) {
 fun ActivityChart(days: List<ActivityDay>) {
     val weights = listOf(1f, 3f, 1f)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(UiSpacing.small)) {
-        SectionHeader("פעילות אירובית – 7 ימים", UiColors.aerobic)
+        SectionHeader("פעילות אירובית לפי תאריך", UiColors.aerobic)
         OutlinedCard(Modifier.fillMaxWidth()) {
             TableHeading(listOf("תאריך", "סוג הפעילות", "דקות"), weights)
             days.forEach { day ->

@@ -39,9 +39,9 @@ fun WaterDialog(busy: Boolean, dismiss: () -> Unit, save: (Int) -> Unit) {
 }
 
 @Composable
-fun WaterSummary(report: WaterReport) {
-    val entries = listOf("היום" to report.today, "השבוע" to report.week, "החודש" to report.month, "מצטבר" to report.total)
-    val weights = List(4) { 1f }
+fun WaterSummary(report: WaterReport, period: Int? = null) {
+    val entries = listOf("יומי" to report.today, "שבועי" to report.week, "חודשי" to report.month, "מצטבר" to report.total).let { if (period == null) it else listOf(it[period]) }
+    val weights = List(entries.size) { 1f }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(UiSpacing.small)) {
         SectionHeader("סיכום שתיית מים (מ״ל)", UiColors.water)
         OutlinedCard(Modifier.fillMaxWidth()) {
@@ -60,7 +60,7 @@ fun WaterChart(days: List<WaterDay>) {
     val max = (days.maxOfOrNull { it.stats.milliliters } ?: 0L).coerceAtLeast(1L)
     val weights = listOf(1f, 3f, 1f)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(UiSpacing.small)) {
-        SectionHeader("שתיית מים – 7 ימים", UiColors.water)
+        SectionHeader("שתיית מים לפי תאריך", UiColors.water)
         OutlinedCard(Modifier.fillMaxWidth()) {
             TableHeading(listOf("תאריך", "כמות השתייה", "מ״ל"), weights)
             days.forEach { day ->
