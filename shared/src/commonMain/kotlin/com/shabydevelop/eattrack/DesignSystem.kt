@@ -15,7 +15,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.material3.*
@@ -276,13 +275,13 @@ fun CompactSummary(label: String, count: Long, modifier: Modifier = Modifier) {
 
 
 @androidx.compose.runtime.Composable
-fun AppLoadingIndicator() {
+fun AppLoadingIndicator(message: String = "טוען נתונים...") {
     androidx.compose.foundation.layout.Column(
         modifier = androidx.compose.ui.Modifier.fillMaxWidth(),
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(UiSpacing.small),
         horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
     ) {
-        androidx.compose.material3.Text("טוען נתונים...", style = UiTypography.body,
+        androidx.compose.material3.Text(message, style = UiTypography.body,
             modifier = androidx.compose.ui.Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite })
         androidx.compose.material3.LinearProgressIndicator(androidx.compose.ui.Modifier.fillMaxWidth())
     }

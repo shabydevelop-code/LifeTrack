@@ -25,10 +25,10 @@ fun InsightsScreen(model: CounterViewModel, startOfDays: (Int) -> Long, hour: (L
     LazyColumn(Modifier.fillMaxSize().lazyScrollIndicator(scroll), state = scroll,
         contentPadding = PaddingValues(UiSpacing.screen), verticalArrangement = Arrangement.spacedBy(UiSpacing.medium)) {
         item { PeriodSelector(period, select = selectPeriod) }
-        if (loading) item { Text("מנתח דיווחים", style = UiTypography.body, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+        if (loading) item { AppLoadingIndicator("מנתח דיווחים...") }
         else if (error) item {
             Text("לא ניתן לטעון תובנות", style = UiTypography.body, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            AppOutlinedButton(onClick = { retry++ }) { Text("נסה שוב", style = UiTypography.secondaryAction) }
+            AppOutlinedButton(onClick = { loading = true; error = false; retry++ }) { Text("נסה שוב", style = UiTypography.secondaryAction) }
         } else if (insights.isEmpty()) item { Text("אין מספיק דיווחים או דפוסים בולטים בתקופה שנבחרה.", style = UiTypography.body) }
         else insights.forEach { insight ->
             item { InsightCard(insight) }
