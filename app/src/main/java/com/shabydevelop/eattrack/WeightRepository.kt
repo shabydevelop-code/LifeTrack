@@ -22,8 +22,8 @@ internal class WeightRepository(context: Context) : AutoCloseable, WeightDataSou
     }
     override fun summary(): WeightSummary? {
         val latest = query(null, null, "created_at DESC, id DESC", "1").firstOrNull() ?: return null
-        val first = query(null, null, "created_at ASC, id ASC", "1").first()
-        return WeightSummary(latest.grams, latest.grams - first.grams)
+        val first = db.readableDatabase.rawQuery("SELECT grams FROM (SELECT id, created_at, grams FROM weight_entries UNION ALL SELECT id, created_at, grams FROM weight_entries_archive) ORDER BY created_at ASC, id ASC LIMIT 1", null).use { it.moveToFirst(); it.getInt(0) }
+        return WeightSummary(latest.grams, latest.grams - first)
     }
     private fun query(selection: String?, args: Array<String>?, order: String, limit: String): List<WeightEntry> =
         db.readableDatabase.query("weight_entries", arrayOf("id","created_at","grams"), selection,args,null,null,order,limit).use { c ->
