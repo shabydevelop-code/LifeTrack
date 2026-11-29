@@ -80,7 +80,7 @@ internal fun TrendChart(series: TrendSeries) {
                         abs(tap.x - x) <= halfWidth && tap.y >= inset + h - height && tap.y <= inset + h
                     } else {
                         val y = inset + h * (1 - (v-min)/(max-min)).toFloat()
-                        (series.weight || v > 0.0) && (tap - Offset(x,y)).getDistance() <= 12.dp.toPx()
+                        (tap - Offset(x,y)).getDistance() <= 12.dp.toPx()
                     }
                 }.minByOrNull { abs(tap.x - (inset + w * (1 - fraction(it).toFloat()))) }
                 if (hit == null) return@detectTapGestures
@@ -124,7 +124,7 @@ internal fun TrendChart(series: TrendSeries) {
             val path = Path()
             var previous: Offset? = null
             series.values.forEachIndexed { i, v ->
-                if (v == null || (!series.weight && v == 0.0)) {
+                if (v == null) {
                     previous = null
                 } else {
                     val p = point(i,v)
@@ -139,7 +139,7 @@ internal fun TrendChart(series: TrendSeries) {
             }
             drawPath(path, color, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
             series.values.forEachIndexed { i, v ->
-                if (v != null && (series.weight || v > 0.0)) {
+                if (v != null) {
                     val center = point(i, v)
                     if (selected == i) {
                         drawCircle(color.copy(alpha = .20f), radius = 10.dp.toPx(), center = center)
