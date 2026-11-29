@@ -40,10 +40,16 @@ class InsightEngineTest {
         assertNull(result.trend!!.summary)
         assertTrue(result.value!!.startsWith("143 "))
     }
-    @Test fun weeklyTotalsExcludePreTrackingDaysAndIncludeInternalZeroDays() {
+    @Test fun weeklyTotalsExcludePreTrackingDaysAndIncludeInternalMissingDays() {
         val events = listOf(EatingEvent(1, 110, EventType.AEROBIC, minutes = 60), EatingEvent(2, -90, EventType.AEROBIC, minutes = 11))
         val series = InsightEngine.forPeriod(events, ReportPeriod.WEEKLY, 180, { 200L-it*100L }) { 12 }.single().trend!!
-        assertEquals(listOf(11.0,0.0,60.0), series.values)
+        assertEquals(listOf(11.0,null,60.0), series.values)
+    }
+    @Test fun weeklyFoodTrendPreservesMissingDays() {
+        val events = listOf(EatingEvent(1, -90, EventType.HEALTHY, foodKind = FoodKind.MEAL), EatingEvent(2, 110, EventType.HEALTHY, foodKind = FoodKind.MEAL))
+        val series = TrendInsightEngine.analyze(events, ReportPeriod.WEEKLY, 180, { 200L-it*100L }) { 12 }.single().trend!!
+        assertEquals(listOf(1.0,null,1.0), series.values)
+        assertFalse(series.bars)
     }
     @Test fun calendarBucketsIncludeEmptyMonths() {
         fun date(month: Int, day: Int): Long = java.util.Calendar.getInstance().apply {
