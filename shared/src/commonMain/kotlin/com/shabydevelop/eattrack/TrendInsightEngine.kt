@@ -29,6 +29,9 @@ internal fun classifyTrend(points: List<Pair<Double, Double>>, threshold: Double
 }
 data class TrendSummary(val direction: TrendDirection, val first: Double, val last: Double, val days: Int, val daily: Boolean, val observed: Int, val segments: Int, val agreement: Double, val broaderCoverage: Boolean, val elapsedDays: Double? = null)
 
+internal data class InsightBucket(val start: Long, val label: String)
+internal expect fun calendarInsightBuckets(start: Long, now: Long): List<InsightBucket>
+
 internal object TrendInsightEngine {
     private data class Metric(val label: String, val unit: String, val kind: InsightKind, val matches: (EatingEvent) -> Boolean, val amount: (EatingEvent) -> Double = { 1.0 })
     fun analyze(events: List<EatingEvent>, period: ReportPeriod, now: Long, startOfDays: (Int) -> Long, hour: (Long) -> Int): List<PersonalInsight> {
@@ -54,18 +57,15 @@ internal object TrendInsightEngine {
             }
             low
         }
-        val width = when {
-            span <= 31 -> 1
-            span <= 90 -> 7
-            else -> maxOf(31, (span+11)/12)
-        }
+        val width = if (span <= 31) 1 else 7
         val count = (span+width-1)/width
-        val boundaries = List(count) { startOfDays(span-it*width) }
+        val calendar = if (span > 90) calendarInsightBuckets(startOfDays(span), now) else emptyList()
+        val boundaries = if (calendar.isNotEmpty()) calendar.map { it.start } else List(count) { startOfDays(span-it*width) }
         return metrics.mapNotNull { metric ->
             val reports = selected.filter(metric.matches)
             if (reports.isEmpty()) return@mapNotNull null
             val values = if (daily) reports.map(metric.amount) else {
-                val totals = MutableList(count) { 0.0 }
+                val totals = MutableList(boundaries.size) { 0.0 }
                 for (event in reports) {
                     val found = boundaries.binarySearch(event.timestamp)
                     val index = if (found >= 0) found else -found-2
@@ -73,9 +73,10 @@ internal object TrendInsightEngine {
                 }
                 totals
             }
-            val labels = values.indices.map { i -> if (daily) "דיווח ${i+1}" else "ימים ${i*width+1}–${minOf(span,(i+1)*width)}" }
+            val labels = values.indices.map { i -> if (daily) "דיווח ${i+1}" else if (calendar.isNotEmpty()) calendar[i].label else "ימים ${i*width+1}–${minOf(span,(i+1)*width)}" }
             val bucket = when {
                 daily -> "כל עמודה: דיווח"
+                calendar.isNotEmpty() -> "כל עמודה: ${if (span <= 366) "חודש" else if (span <= 1096) "רבעון" else "שנה או מספר שנים"} (התקופה האחרונה חלקית)"
                 width == 1 -> "כל עמודה: יום"
                 else -> "כל עמודה: עד $width ימים"
             }
