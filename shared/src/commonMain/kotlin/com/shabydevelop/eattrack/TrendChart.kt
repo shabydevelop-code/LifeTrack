@@ -35,7 +35,7 @@ internal fun TrendChart(series: TrendSeries) {
     val max = (series.maximum ?: series.values.filterNotNull().maxOrNull() ?: 1.0).coerceAtLeast(min+1.0)
     val description = series.labels.zip(series.values).joinToString("; ") { (label,value) -> "$label: ${value?.let { trendNumber(it) } ?: "אין נתון"} ${series.unit}" }
     Column(verticalArrangement = Arrangement.spacedBy(UiSpacing.small)) {
-        Text("${max.roundToInt()} ${series.unit}", style = UiTypography.tableCell)
+        Text("${trendNumber(max)} ${series.unit}", style = UiTypography.tableCell)
         Canvas(Modifier.fillMaxWidth().height(100.dp).semantics { contentDescription = description }) {
             val inset = 5.dp.toPx()
             val w = (size.width - 2*inset).coerceAtLeast(1f)
@@ -96,6 +96,20 @@ private fun trendNumber(value: Double): String {
 internal fun TrendDetails(series: TrendSeries) {
     val summary = series.summary
     if (summary == null) { TrendChart(series); return }
+    if (series.weight) {
+        val delta = summary.last - summary.first
+        TrendChart(series)
+        HorizontalDivider()
+        TrendDetailRow("משקל התחלתי", "${trendNumber(summary.first)} ק״ג")
+        TrendDetailRow("משקל אחרון", "${trendNumber(summary.last)} ק״ג")
+        TrendDetailRow("שינוי במשקל", "${if (delta > 0) "+" else ""}${trendNumber(delta)} ק״ג")
+        when (summary.direction) {
+            TrendDirection.UP -> Text("מגמת עלייה במשקל", style = UiTypography.body)
+            TrendDirection.DOWN -> Text("מגמת ירידה במשקל", style = UiTypography.body)
+            else -> Unit
+        }
+        return
+    }
     val direction = when (summary.direction) {
         TrendDirection.STABLE -> "יציבות"
         TrendDirection.UP -> "עלייה"
