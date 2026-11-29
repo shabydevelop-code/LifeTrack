@@ -82,7 +82,7 @@ fun ActivityChart(days: List<ActivityDay>, showTitle: Boolean = true) {
                     }) { i ->
                         when (i) {
                             0 -> if (index == 0) Text(day.label, style = UiTypography.tableCell)
-                            1 -> Text(if (entry.minutes == 0L) "—" else entry.kind.label, style = UiTypography.tableCell, color = UiColors.aerobic)
+                            1 -> Text(if (entry.minutes == 0L) "—" else entry.kind.label, style = UiTypography.tableCell, color = metricColor(entry.minutes == 0L, UiColors.aerobic))
                             else -> MetricValue(entry.minutes.toString(), UiColors.aerobic)
                         }
                     }
