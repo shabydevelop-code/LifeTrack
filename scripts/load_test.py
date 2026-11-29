@@ -1,5 +1,5 @@
 """Windows external load test; Python 3 standard library only."""
-import argparse, hashlib, pathlib, random, sqlite3, subprocess, time, json
+import argparse, hashlib, pathlib, random, sqlite3, subprocess, time, json, tempfile, shutil, uuid
 ADB = r"C:\platform-tools\adb.exe"
 PKG = "com.shabydevelop.eattrack"
 DB = "databases/eattrack.db"
@@ -73,8 +73,10 @@ def main():
         install(test.read_bytes())
         print("Test database installed. All changes during test will be discarded by RESTORE.")
         return
-    if ROOT.exists():
-        raise RuntimeError("Backup directory already exists; retain or move it after verified restore")
+    if manifest.exists():
+        raise RuntimeError("Active backup exists; RESTORE before starting another test")
+    if ROOT.exists() and not backup.is_file():
+        raise RuntimeError("Unexpected backup directory contents; refusing replacement")
     if not 1<=a.count<=100000 or not 1<=a.days<=3650:
         raise ValueError("Invalid count/days")
     stop()
@@ -84,15 +86,16 @@ def main():
         if int(size)!=0:
             raise RuntimeError("Nonempty SQLite sidecar; reopen and close app cleanly before retry")
     data=read(DB)
-    ROOT.mkdir()
-    backup.write_bytes(data)
-    check(backup)
-    test=ROOT/"test.db"
+    staging=pathlib.Path(tempfile.mkdtemp(prefix="LifeTrack-load-staging-", dir=ROOT.parent))
+    staged_backup=staging/"original.db"
+    staged_backup.write_bytes(data)
+    check(staged_backup)
+    test=staging/"test.db"
     test.write_bytes(data)
     rng=random.Random(42)
     now=int(time.time()*1000)
     with sqlite3.connect(test) as c:
-        if c.execute("PRAGMA user_version").fetchone()[0]!=10:
+        if c.execute("PRAGMA user_version").fetchone()[0] not in (10, 11):
             raise RuntimeError("Unsupported schema version")
         rows=[]
         for i in range(a.count):
@@ -103,8 +106,23 @@ def main():
         c.executemany("INSERT INTO unhealthy_eating_events(created_at,event_type,food_kind,healthy_percent,activity_kind,minutes,milliliters) VALUES(?,?,?,?,?,?,?)",rows)
         c.executemany("INSERT INTO weight_entries(created_at,grams) VALUES(?,?)",[(now-i*86400000,80000+rng.randint(-3000,3000)) for i in range(a.days)])
     check(test)
-    manifest.write_text(json.dumps({"serial":serial,"sha256":digest(data)}))
-    install(test.read_bytes())
+    (staging/"manifest.json").write_text(json.dumps({"serial":serial,"sha256":digest(data)}))
+    if digest(staged_backup.read_bytes()) != digest(data) or digest(read(DB)) != digest(data):
+        raise RuntimeError("Backup or original changed; refusing installation")
+    if manifest.exists():
+        raise RuntimeError("Active backup exists; refusing replacement")
+    previous = ROOT.with_name(ROOT.name + "-previous-" + uuid.uuid4().hex)
+    if ROOT.exists():
+        ROOT.rename(previous)
+    try:
+        staging.rename(ROOT)
+    except Exception:
+        if previous.exists() and not ROOT.exists():
+            previous.rename(ROOT)
+        raise
+    install((ROOT/"test.db").read_bytes())
+    if previous.exists():
+        shutil.rmtree(previous)
     print("Test database installed. All changes during test will be discarded by RESTORE.")
 if __name__=="__main__":
     main()
