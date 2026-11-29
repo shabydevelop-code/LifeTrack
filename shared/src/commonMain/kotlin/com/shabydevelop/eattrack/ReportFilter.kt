@@ -22,3 +22,17 @@ fun ReportFilter(label: String, options: List<Pair<Int, String>>, selected: Int,
     }
 }
 
+
+// Day counts are shared by all report and history queries; zero means unbounded.
+enum class ReportPeriod(val days: Int, val label: String) {
+    DAILY(1, "יומי"), WEEKLY(7, "שבועי"), MONTHLY(30, "חודשי"), TOTAL(0, "מצטבר");
+    val dayLimit: Int? get() = days.takeIf { it > 0 }
+    companion object {
+        val options = entries.map { it.days to it.label }
+        fun fromDays(days: Int): ReportPeriod = entries.first { it.days == days }
+    }
+}
+
+@Composable
+fun PeriodSelector(selected: Int, enabled: Boolean = true, select: (Int) -> Unit) =
+    ReportFilter("תקופה", ReportPeriod.options, selected, enabled, select)

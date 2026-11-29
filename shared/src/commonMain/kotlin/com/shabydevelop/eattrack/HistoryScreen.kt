@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun HistoryScreen(model: CounterViewModel, formatDate: (Long) -> String, formatTime: (Long) -> String, editDialog: @Composable (EatingEvent, () -> Unit) -> Unit) {
-    var period by rememberSaveable { mutableIntStateOf(7) }
+    var period by rememberSaveable { mutableIntStateOf(ReportPeriod.WEEKLY.days) }
     var type by rememberSaveable { mutableIntStateOf(0) }
     var pageCount by remember { mutableIntStateOf(1) }
     var rows by remember { mutableStateOf(emptyList<EatingEvent>()) }
@@ -30,7 +30,7 @@ fun HistoryScreen(model: CounterViewModel, formatDate: (Long) -> String, formatT
     var retry by remember { mutableIntStateOf(0) }
     var pendingEdit by remember { mutableStateOf<EatingEvent?>(null) }
     var loadedSequence by remember { mutableLongStateOf(model.successSequence) }
-    val days = period.takeIf { it > 0 }
+    val days = ReportPeriod.fromDays(period).dayLimit
     val eventType = when (type) { 3 -> EventType.AVOIDED; 4 -> EventType.AEROBIC; 5 -> EventType.WATER; else -> null }
     LaunchedEffect(period, type, model.successSequence, pageCount, retry) {
         if (loadedSequence != model.successSequence) {
@@ -61,7 +61,7 @@ fun HistoryScreen(model: CounterViewModel, formatDate: (Long) -> String, formatT
         contentPadding = PaddingValues(UiSpacing.screen)) {
         item(key = "filters") {
         val filters: @Composable () -> Unit = {
-            ReportFilter("תקופה", listOf(7 to "7 ימים", 30 to "30 ימים", 0 to "הכל"), period) {
+            PeriodSelector(period) {
                 period = it; pageCount = 1; rows = emptyList(); more = false; loading = true
             }
         }

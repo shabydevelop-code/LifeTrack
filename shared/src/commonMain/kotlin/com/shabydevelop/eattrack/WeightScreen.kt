@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 fun WeightScreen(clock: AppClock, load: suspend (Int, WeightEntry?, (WeightDataSource) -> Unit) -> Pair<WeightPage, WeightSummary?>, formatDateTime: (Long) -> String, kg: (Int) -> String, editKg: (Int) -> String, parseGrams: (String) -> Int?, dateTimeFields: @Composable (Long, (Long) -> Unit) -> Unit) {
     val scope = rememberCoroutineScope()
     var entries by remember { mutableStateOf<List<WeightEntry>>(emptyList()) }
-    var period by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(7) }
+    var period by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(ReportPeriod.WEEKLY.days) }
     var summary by remember { mutableStateOf<WeightSummary?>(null) }
     var more by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(true) }
@@ -67,7 +67,7 @@ fun WeightScreen(clock: AppClock, load: suspend (Int, WeightEntry?, (WeightDataS
             Spacer(Modifier.height(UiSpacing.normal))
             SectionHeader("היסטוריית שקילות")
             Spacer(Modifier.height(UiSpacing.small))
-            ReportFilter("תקופה", listOf(7 to "7 ימים", 30 to "30 ימים", 0 to "הכל"), period, enabled = !busy) {
+            PeriodSelector(period, enabled = !busy) {
                 period = it; entries = emptyList(); more = false; refresh()
             }
             Spacer(Modifier.height(UiSpacing.normal))

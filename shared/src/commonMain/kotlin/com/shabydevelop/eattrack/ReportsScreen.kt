@@ -13,9 +13,9 @@ import androidx.compose.ui.semantics.*
 
 @Composable
 fun ReportsScreen(report: EatingReport, error: Boolean, loadPage: suspend (Int?, Int) -> EatingReport) {
-    var period by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(1) }
-    val labels = listOf("יומי", "שבועי", "חודשי", "מצטבר")
-    val limit = listOf<Int?>(1, 7, 30, null)[period]
+    var period by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(ReportPeriod.WEEKLY.ordinal) }
+    val selectedPeriod = ReportPeriod.entries[period]
+    val limit = selectedPeriod.dayLimit
     var pages by remember(period, report) { mutableStateOf(emptyList<EatingReport>()) }
     var loading by remember(period, report) { mutableStateOf(true) }
     var failed by remember(period, report) { mutableStateOf(false) }
@@ -37,10 +37,10 @@ fun ReportsScreen(report: EatingReport, error: Boolean, loadPage: suspend (Int?,
         verticalArrangement = Arrangement.Top) {
         if (error) item { Text("לא ניתן לטעון נתונים", color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
         item {
-            ReportFilter("תקופה", labels.mapIndexed { index, label -> index to label }, period) { period = it }
+            PeriodSelector(selectedPeriod.days) { period = ReportPeriod.fromDays(it).ordinal }
         }
         item { Spacer(Modifier.height(UiSpacing.normal)); SectionHeader("סיכום דפוסי אכילה"); Spacer(Modifier.height(UiSpacing.small)) }
-        item { PeriodTable(report.periodRows(true).let { rows -> listOf(rows[period].copy(label = labels[period])) }, false) }
+        item { PeriodTable(report.periodRows(true).let { rows -> listOf(rows[period].copy(label = selectedPeriod.label)) }, false) }
         item { Spacer(Modifier.height(UiSpacing.normal)); WaterSummary(report.water, period) }
         item { Spacer(Modifier.height(UiSpacing.normal)); ActivitySummary(report.activity, period) }
         val foodDays = pages.flatMap { it.days }
