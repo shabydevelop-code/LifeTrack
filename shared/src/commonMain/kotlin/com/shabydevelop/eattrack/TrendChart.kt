@@ -5,6 +5,12 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.*
 import kotlin.math.abs
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.ui.window.Popup
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.Job
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
 import androidx.compose.material3.HorizontalDivider
@@ -51,6 +57,9 @@ internal fun TrendChart(series: TrendSeries) {
     val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .14f)
     val description = series.labels.zip(series.values).joinToString("; ") { (label,value) -> "$label: ${value?.let { trendNumber(it) } ?: "אין נתון"} ${series.unit}" }
     var selected by remember(series) { mutableStateOf<Int?>(null) }
+    val feedback = remember(series) { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    var feedbackJob by remember(series) { mutableStateOf<Job?>(null) }
     fun fraction(i: Int): Double = if (series.bars) (i + .5) / series.values.size.coerceAtLeast(1) else series.positions?.let { (it[i]-it.first())/(it.last()-it.first()).coerceAtLeast(0.000001) } ?: (i.toDouble()/(series.values.size-1).coerceAtLeast(1))
     Column(verticalArrangement = Arrangement.spacedBy(UiSpacing.small)) {
         Text(series.unit, style = UiTypography.tableCell)
@@ -61,6 +70,16 @@ internal fun TrendChart(series: TrendSeries) {
                 val inset = 5.dp.toPx()
                 val w = (size.width - 2 * inset).coerceAtLeast(1f)
                 selected = series.values.indices.filter { series.values[it] != null }.minByOrNull { abs(tap.x - (inset + w * (1 - fraction(it).toFloat()))) }
+                selected?.let { i ->
+                    val value = series.values[i] ?: return@let
+                    feedbackJob?.cancel()
+                    feedbackJob = scope.launch {
+                        val timeout = launch { delay(2000); feedback.currentSnackbarData?.dismiss() }
+                        try {
+                            feedback.showSnackbar("${series.labels[i]}: ${trendNumber(value)} ${series.unit}", duration = SnackbarDuration.Indefinite)
+                        } finally { timeout.cancel() }
+                    }
+                }
             }
         }.semantics { contentDescription = description }) {
             val inset = 5.dp.toPx()
@@ -115,9 +134,10 @@ internal fun TrendChart(series: TrendSeries) {
         }
         }
         }
-        selected?.let { i ->
-            val value = series.values.getOrNull(i)
-            if (value != null) Text("${series.labels[i]}: ${trendNumber(value)} ${series.unit}", style = UiTypography.body)
+        if (feedback.currentSnackbarData != null) {
+            Popup(alignment = Alignment.BottomCenter) {
+                AppFeedbackHost(feedback, color, Modifier.padding(UiSpacing.normal).widthIn(max = 320.dp))
+            }
         }
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
