@@ -276,15 +276,12 @@ fun CompactSummary(label: String, count: Long, modifier: Modifier = Modifier) {
 
 @androidx.compose.runtime.Composable
 fun AppLoadingIndicator(message: String = "טוען נתונים...") {
-    androidx.compose.foundation.layout.Column(
-        modifier = androidx.compose.ui.Modifier.fillMaxWidth(),
-        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(UiSpacing.small),
-        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
-    ) {
-        androidx.compose.material3.Text(message, style = UiTypography.body,
-            modifier = androidx.compose.ui.Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite })
-        androidx.compose.material3.LinearProgressIndicator(androidx.compose.ui.Modifier.fillMaxWidth())
-    }
+    LinearProgressIndicator(
+        Modifier.fillMaxWidth().semantics {
+            contentDescription = message
+            liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite
+        }
+    )
 }
 
 
