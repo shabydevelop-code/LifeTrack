@@ -19,10 +19,8 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun ActivityDialog(busy: Boolean, dismiss: () -> Unit, save: (ActivityKind, Int) -> Unit) {
     var kind by rememberSaveable { mutableStateOf(ActivityKind.WALK.name) }
-    var minutes by rememberSaveable { mutableIntStateOf(30) }
-    var custom by rememberSaveable { mutableStateOf(false) }
-    var customInput by rememberSaveable { mutableStateOf("") }
-    val duration = if (custom) customInput.toIntOrNull()?.takeIf { it > 0 } else minutes
+    var minutes by rememberSaveable { mutableStateOf("30") }
+    val duration = minutes.toIntOrNull()?.takeIf { it > 0 }
     AlertDialog(onDismissRequest = dismiss,
         title = { Text("פעילות אירובית", color = UiColors.aerobic, style = UiTypography.sectionTitle) },
         text = {
@@ -41,21 +39,17 @@ fun ActivityDialog(busy: Boolean, dismiss: () -> Unit, save: (ActivityKind, Int)
                     (10..60 step 10).toList().chunked(3).forEach { pair ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(UiSpacing.small)) {
                             pair.forEach { value ->
-                                Row(Modifier.weight(1f).heightIn(min = UiSpacing.touch).selectable(!custom && minutes == value, enabled = !busy, role = Role.RadioButton, onClick = { minutes = value; custom = false }), verticalAlignment = Alignment.CenterVertically) {
-                                    RadioButton(selected = !custom && minutes == value, onClick = null, enabled = !busy)
+                                Row(Modifier.weight(1f).heightIn(min = UiSpacing.touch).selectable(duration == value, enabled = !busy, role = Role.RadioButton, onClick = { minutes = value.toString() }), verticalAlignment = Alignment.CenterVertically) {
+                                    RadioButton(selected = duration == value, onClick = null, enabled = !busy)
                                     Text(value.toString(), style = UiTypography.body)
                                 }
                             }
                         }
                     }
-                    Row(Modifier.fillMaxWidth().heightIn(min = UiSpacing.touch).selectable(custom, enabled = !busy, role = Role.RadioButton, onClick = { custom = true }), verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(selected = custom, onClick = null, enabled = !busy)
-                        Text("משך אחר", style = UiTypography.body)
-                    }
                 }
-                if (custom) OutlinedTextField(value = customInput, onValueChange = { customInput = it.filter(Char::isDigit) }, enabled = !busy, singleLine = true,
+                OutlinedTextField(value = minutes, onValueChange = { minutes = it.filter(Char::isDigit) }, enabled = !busy, singleLine = true,
                     label = { Text("משך הפעילות בדקות") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    isError = customInput.isNotEmpty() && duration == null, modifier = Modifier.fillMaxWidth())
+                    isError = minutes.isNotEmpty() && duration == null, modifier = Modifier.fillMaxWidth())
             }
         },
         confirmButton = { AppTextButton(enabled = !busy && duration != null, onClick = { duration?.let { save(ActivityKind.valueOf(kind), it) } }) { Text("שמירה", style = UiTypography.secondaryAction) } },
