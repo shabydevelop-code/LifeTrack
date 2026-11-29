@@ -67,7 +67,7 @@ No local repository checkout or APK rebuild is required. Requires Python 3 and o
 Download or update the standalone tool in the existing local working directory:
 
 ```powershell
-New-Item -ItemType Directory -Force "C:\yossi\ChatGpt\LifeTrack" | Out-Null; Invoke-WebRequest -Uri "https://raw.githubusercontent.com/shabydevelop-code/LifeTrack/2518c8e797b126cc5418a141dfb194e69ce3340c/scripts/load_test.py" -OutFile "C:\yossi\ChatGpt\LifeTrack\load_test.py" -ErrorAction Stop
+New-Item -ItemType Directory -Force "C:\yossi\ChatGpt\LifeTrack" | Out-Null; Invoke-WebRequest -Uri "https://raw.githubusercontent.com/shabydevelop-code/LifeTrack/c8a9075d5543296d6463e8a4bb667f6f0483126f/scripts/load_test.py" -OutFile "C:\yossi\ChatGpt\LifeTrack\load_test.py" -ErrorAction Stop
 ```
 
 Start a test session with 10,000 synthetic events and 365 weight entries spread over one year:
