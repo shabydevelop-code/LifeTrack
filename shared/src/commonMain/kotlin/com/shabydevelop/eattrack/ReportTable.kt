@@ -2,7 +2,6 @@ package com.shabydevelop.eattrack
 
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -19,7 +18,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.LayoutDirection
 
 val reportLabels = listOf("בריאה", "לא בריאה", "ויתור")
 val reportColors get() = listOf(UiColors.healthy, UiColors.unhealthy, UiColors.avoided)
@@ -85,23 +83,10 @@ private val periodWeights = listOf(1.15f, 0.8f, 1.35f, 0.8f, 1.35f, 0.7f)
 private val datedWeights = listOf(1.85f, 0.8f, 1.35f, 0.8f, 1.35f, 0.8f)
 
 @Composable
-private fun Modifier.periodGroupLines(weights: List<Float>): Modifier {
-    val color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-    return drawWithContent {
-        drawContent()
-        for (boundary in listOf(1, 3, 5)) {
-            val fraction = weights.take(boundary).sum() / weights.sum()
-            val x = size.width * (if (layoutDirection == LayoutDirection.Rtl) 1f - fraction else fraction)
-            drawLine(color, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.dp.toPx())
-        }
-    }
-}
-
-@Composable
 fun PeriodTableHeading(firstLabel: String, modifier: Modifier = Modifier) {
     val dated = firstLabel == "תאריך"
     val weights = if (dated) datedWeights else periodWeights
-        Column(modifier.fillMaxWidth().tableHeaderBackground().then(if (dated) Modifier.periodGroupLines(weights) else Modifier).clearAndSetSemantics {
+        Column(modifier.fillMaxWidth().tableHeaderBackground().clearAndSetSemantics {
             heading()
             contentDescription = "$firstLabel, ארוחות: בריא ולא בריא, נשנושים: בריא ולא בריא, ויתור"
         }) {
@@ -125,7 +110,7 @@ fun PeriodTableRow(row: PeriodRow, showRanges: Boolean, firstLabel: String = "ת
             val food = row.food
             val values = listOf(food.meals.healthyCount, food.meals.unhealthyCount, food.snacks.healthyCount, food.snacks.unhealthyCount, row.counts[2])
             HorizontalDivider()
-            TableLine(weights, Modifier.then(if (isToday) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)) else Modifier).then(if (dated) Modifier.periodGroupLines(weights) else Modifier).padding(vertical = if (dated) UiSpacing.small else UiSpacing.normal).clearAndSetSemantics {
+            TableLine(weights, Modifier.then(if (isToday) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)) else Modifier).padding(vertical = if (dated) UiSpacing.small else UiSpacing.normal).clearAndSetSemantics {
                 contentDescription = (if (isToday) "היום, " else "") + row.label + (if (showRanges) ", " + row.range else "") + ", " +
                     values.mapIndexed { index, value -> "${labels[index + 1]}: $value" }.joinToString(", ")
             }) { i ->
