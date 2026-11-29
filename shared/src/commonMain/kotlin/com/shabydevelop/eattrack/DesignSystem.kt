@@ -80,6 +80,16 @@ fun TableHeaderText(label: String, modifier: Modifier = Modifier, textAlign: and
         color = MaterialTheme.colorScheme.onSurface, textAlign = textAlign)
 }
 
+@Composable
+fun metricColor(isZero: Boolean, activeColor: Color = MaterialTheme.colorScheme.onSurface): Color =
+    if (isZero) MaterialTheme.colorScheme.onSurfaceVariant else activeColor
+
+@Composable
+fun metricTextColor(value: String, activeColor: Color): Color {
+    val number = value.trim().substringBefore(' ').removeSuffix("%").replace(',', '.').toDoubleOrNull()
+    return metricColor(number == 0.0 || value == "—", activeColor)
+}
+
 object UiTypography {
     private fun style(size: Int, line: Int, weight: FontWeight = FontWeight.Normal) =
         TextStyle(fontFamily = FontFamily.SansSerif, fontSize = size.sp, lineHeight = line.sp, fontWeight = weight)
@@ -255,7 +265,7 @@ fun CompactSummary(label: String, count: Long, modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.spacedBy(UiSpacing.tiny)) {
             Text(label, style = UiTypography.tableHeading,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            Text(count.toString(), style = UiTypography.counter,
+            Text(count.toString(), color = metricColor(count == 0L), style = UiTypography.counter,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
     }
