@@ -63,3 +63,6 @@ internal actual fun calendarInsightBuckets(start: Long, now: Long): List<Insight
         }
     }
 }
+
+internal actual fun insightDate(timestamp: Long, withTime: Boolean): String =
+    SimpleDateFormat(if (withTime) "dd/MM/yyyy HH:mm" else "dd/MM/yyyy", Locale.getDefault()).format(java.util.Date(timestamp))
