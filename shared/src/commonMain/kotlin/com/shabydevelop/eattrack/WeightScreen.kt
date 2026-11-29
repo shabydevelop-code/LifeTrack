@@ -60,7 +60,7 @@ fun WeightScreen(clock: AppClock, load: suspend (Int, WeightEntry?, (WeightDataS
                     totals.change > 0 -> "עלייה " + kg(totals.change) + " ק״ג"
                     else -> "ללא שינוי"
                 }
-                TableLine(listOf(1f,1f), Modifier.padding(vertical = UiSpacing.normal)) { i -> Text(if (i == 0) "שינוי מתחילת המעקב" else changeLabel, style = UiTypography.tableCell) }
+                TableLine(listOf(1f,1f), Modifier.padding(vertical = UiSpacing.normal)) { i -> Text(if (i == 0) "שינוי מתחילת המעקב" else changeLabel, style = UiTypography.tableCell, color = metricColor(i == 1 && totals.change == 0)) }
             }
         } }
         item {
