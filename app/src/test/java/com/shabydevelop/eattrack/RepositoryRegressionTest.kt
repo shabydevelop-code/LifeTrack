@@ -93,16 +93,39 @@ class RepositoryRegressionTest {
         }
         EatingDatabase(context).use { helper ->
             val db = helper.writableDatabase
-            assertEquals(10, db.version)
-            db.rawQuery("SELECT food_kind, healthy_percent FROM unhealthy_eating_events ORDER BY id", null).use {
+            assertEquals(11, db.version)
+            db.rawQuery("SELECT food_kind, healthy_percent FROM eating_events_archive ORDER BY id", null).use {
                 assertTrue(it.moveToFirst()); assertEquals("", it.getString(0)); assertEquals(100, it.getInt(1))
                 assertTrue(it.moveToNext()); assertEquals("", it.getString(0)); assertEquals(0, it.getInt(1))
             }
-            db.rawQuery("SELECT grams FROM weight_entries WHERE id = 42", null).use {
+            db.rawQuery("SELECT grams FROM weight_entries_archive WHERE id = 42", null).use {
                 assertTrue(it.moveToFirst()); assertEquals(72501, it.getInt(0))
             }
             db.rawQuery("SELECT name FROM sqlite_master WHERE type='index' AND name='idx_weight_time'", null).use {
                 assertTrue(it.moveToFirst())
+            }
+        }
+    }
+    @Test fun archivePreservesRowsAndIsIdempotent() {
+        val repo = EatingRepository(context)
+        val id = repo.addEvent(EventType.WATER, milliliters = 250)
+        WeightRepository(context).use { weights ->
+            val first = weights.add(75000)
+            weights.add(70000)
+            EatingDatabase(context).use { helper ->
+                val db = helper.writableDatabase
+                db.execSQL("UPDATE unhealthy_eating_events SET created_at = 1000 WHERE id = ?", arrayOf(id))
+                db.execSQL("UPDATE weight_entries SET created_at = 1000 WHERE id = ?", arrayOf(first))
+                repeat(2) { helper.archiveExpired(db) }
+                db.rawQuery("SELECT milliliters FROM eating_events_archive WHERE id = ?", arrayOf(id.toString())).use {
+                    assertTrue(it.moveToFirst()); assertEquals(250, it.getInt(0)); assertFalse(it.moveToNext())
+                }
+                assertEquals(0L, repo.count(EventType.WATER))
+                assertEquals(-5000, weights.summary()!!.change)
+                repo.reset()
+                db.rawQuery("SELECT COUNT(*) FROM eating_events_archive", null).use {
+                    assertTrue(it.moveToFirst()); assertEquals(0, it.getInt(0))
+                }
             }
         }
     }
