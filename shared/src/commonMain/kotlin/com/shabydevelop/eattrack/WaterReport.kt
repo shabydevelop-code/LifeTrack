@@ -56,11 +56,11 @@ fun WaterSummary(report: WaterReport, period: Int? = null) {
 }
 
 @Composable
-fun WaterChart(days: List<WaterDay>) {
+fun WaterChart(days: List<WaterDay>, showTitle: Boolean = true) {
     val max = (days.maxOfOrNull { it.stats.milliliters } ?: 0L).coerceAtLeast(1L)
     val weights = listOf(1f, 3f, 1f)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(UiSpacing.small)) {
-        SectionHeader("שתיית מים לפי תאריך", UiColors.water)
+        if (showTitle) SectionHeader("שתיית מים לפי תאריך", UiColors.water)
         OutlinedCard(Modifier.fillMaxWidth()) {
             TableHeading(listOf("תאריך", "כמות השתייה", "מ״ל"), weights)
             days.forEach { day ->

@@ -68,10 +68,10 @@ fun ActivitySummary(report: ActivityReport, period: Int? = null) {
 }
 
 @Composable
-fun ActivityChart(days: List<ActivityDay>) {
+fun ActivityChart(days: List<ActivityDay>, showTitle: Boolean = true) {
     val weights = listOf(1f, 3f, 1f)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(UiSpacing.small)) {
-        SectionHeader("פעילות אירובית לפי תאריך", UiColors.aerobic)
+        if (showTitle) SectionHeader("פעילות אירובית לפי תאריך", UiColors.aerobic)
         OutlinedCard(Modifier.fillMaxWidth()) {
             TableHeading(listOf("תאריך", "סוג הפעילות", "דקות"), weights)
             days.forEach { day ->

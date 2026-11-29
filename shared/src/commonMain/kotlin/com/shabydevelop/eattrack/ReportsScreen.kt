@@ -2,6 +2,7 @@ package com.shabydevelop.eattrack
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -49,11 +50,14 @@ fun ReportsScreen(report: EatingReport, error: Boolean, loadPage: suspend (Int?,
         }
         item { SectionHeader("סיכום דפוסי אכילה") }
         item { PeriodTable(report.periodRows(true).let { rows -> listOf(rows[period].copy(label = labels[period])) }, false) }
-        pages.forEach { page -> item { EatingChart(page.days) } }
+        item { SectionHeader("דפוסי אכילה לפי תאריך") }
+        items(pages.flatMap { it.days }, key = { "food-" + it.label }) { day -> EatingChart(listOf(day)) }
         item { WaterSummary(report.water, period) }
-        pages.forEach { page -> item { WaterChart(page.water.days) } }
+        item { SectionHeader("שתיית מים לפי תאריך", UiColors.water) }
+        items(pages.flatMap { it.water.days }, key = { "water-" + it.label }) { day -> WaterChart(listOf(day), false) }
         item { ActivitySummary(report.activity, period) }
-        pages.forEach { page -> item { ActivityChart(page.activity.days) } }
+        item { SectionHeader("פעילות אירובית לפי תאריך", UiColors.aerobic) }
+        items(pages.flatMap { it.activity.days }, key = { "activity-" + it.label }) { day -> ActivityChart(listOf(day), false) }
         if (loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
         if (failed || (more && !loading)) item { AppTextButton(onClick = { request++ }) { Text(if (failed) "טעינה מחדש" else "טעינת דיווחים נוספים", style = UiTypography.body) } }
     }
@@ -62,7 +66,6 @@ fun ReportsScreen(report: EatingReport, error: Boolean, loadPage: suspend (Int?,
 @Composable
 private fun EatingChart(days: List<DayCount>) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(UiSpacing.small)) {
-        SectionHeader("דפוסי אכילה לפי תאריך")
         PeriodTable(days.map { PeriodRow(it.label, "", listOf(it.healthy, it.count, it.avoided), it.food) }, false, "תאריך")
     }
 }
