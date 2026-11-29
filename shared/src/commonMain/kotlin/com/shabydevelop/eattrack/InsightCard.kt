@@ -30,6 +30,7 @@ internal fun InsightCard(insight: PersonalInsight) {
             }
             insight.value?.let { Text(it, style = UiTypography.counter, color = metricTextColor(it, UiColors.primary)) }
             if (insight.description.isNotBlank()) Text(insight.description, style = UiTypography.body)
+            insight.recommendation?.let { HorizontalDivider(); Text("הצעה מעשית: " + it, style = UiTypography.body) }
         }
     }
 }
