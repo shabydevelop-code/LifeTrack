@@ -120,10 +120,6 @@ fun HistoryScreen(model: CounterViewModel, formatDate: (Long) -> String, formatT
 }
 
 @Composable
-fun HistoryFilter(label: String, options: List<Pair<Int, String>>, selected: Int, enabled: Boolean = true, select: (Int) -> Unit) =
-    ReportFilter(label, options, selected, enabled, select)
-
-@Composable
 private fun HistoryCells(timeWidth: androidx.compose.ui.unit.Dp, time: String, type: String, details: String,
     modifier: Modifier = Modifier, heading: Boolean = false, typeColor: Color = if (heading) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface) {
     val style = if (heading) UiTypography.tableHeading else UiTypography.tableCell

@@ -67,7 +67,7 @@ fun WeightScreen(clock: AppClock, load: suspend (Int, WeightEntry?, (WeightDataS
             Spacer(Modifier.height(UiSpacing.normal))
             SectionHeader("היסטוריית שקילות")
             Spacer(Modifier.height(UiSpacing.small))
-            HistoryFilter("תקופה", listOf(7 to "7 ימים", 30 to "30 ימים", 0 to "הכל"), period, enabled = !busy) {
+            ReportFilter("תקופה", listOf(7 to "7 ימים", 30 to "30 ימים", 0 to "הכל"), period, enabled = !busy) {
                 period = it; entries = emptyList(); more = false; refresh()
             }
             Spacer(Modifier.height(UiSpacing.normal))
