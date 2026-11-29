@@ -41,24 +41,23 @@ object PlatformReportCalendar {
 }
 
 internal actual fun calendarInsightBuckets(start: Long, now: Long): List<InsightBucket> {
-    val first = Calendar.getInstance().apply { timeInMillis = start }
-    val last = Calendar.getInstance().apply { timeInMillis = now }
-    val months = (last.get(Calendar.YEAR)-first.get(Calendar.YEAR))*12 + last.get(Calendar.MONTH)-first.get(Calendar.MONTH)+1
-    val step = when {
-        months <= 13 -> 1
-        months <= 37 -> 3
-        else -> 12 * ((months+143)/144)
-    }
+    val cutoff = Calendar.getInstance().apply {
+        timeInMillis = now
+        set(Calendar.DAY_OF_MONTH, 1)
+        set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+        add(Calendar.MONTH, -11)
+    }.timeInMillis
+    val first = Calendar.getInstance().apply { timeInMillis = maxOf(start, cutoff) }
+    val step = 1
     val cursor = (first.clone() as Calendar).apply {
         set(Calendar.DAY_OF_MONTH, 1)
         set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-        if (step >= 3) set(Calendar.MONTH, if (step >= 12) 0 else get(Calendar.MONTH)/3*3)
     }
     val format = SimpleDateFormat("MM/yyyy", Locale.getDefault())
     return buildList {
         while (cursor.timeInMillis <= now) {
             val label = format.format(cursor.time)
-            val boundary = maxOf(start, cursor.timeInMillis)
+            val boundary = maxOf(start, cutoff, cursor.timeInMillis)
             cursor.add(Calendar.MONTH, step)
             add(InsightBucket(boundary, label + if (cursor.timeInMillis > now) " (חלקי)" else ""))
         }
