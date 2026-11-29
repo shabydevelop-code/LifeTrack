@@ -57,10 +57,9 @@ fun ActivitySummary(report: ActivityReport, period: Int? = null) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(UiSpacing.small)) {
         SectionHeader("סיכום פעילות אירובית (דק׳)", UiColors.aerobic)
         OutlinedCard(Modifier.fillMaxWidth()) {
-            TableHeading(entries.map { it.first }, weights)
-            HorizontalDivider()
+            if (period == null) { TableHeading(entries.map { it.first }, weights); HorizontalDivider() }
             TableLine(weights, Modifier.padding(vertical = UiSpacing.normal)) { i ->
-                MetricValue(entries[i].second.minutes.toString(), UiColors.aerobic,
+                MetricValue(entries[i].second.minutes.toString() + if (period != null) " דק׳" else "", UiColors.aerobic,
                     modifier = Modifier.clearAndSetSemantics { contentDescription = "${entries[i].first}: ${entries[i].second.minutes} דקות" })
             }
         }

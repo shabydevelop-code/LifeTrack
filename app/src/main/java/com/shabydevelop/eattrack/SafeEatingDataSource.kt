@@ -11,6 +11,7 @@ internal class SafeEatingDataSource(private val delegate: EatingDataSource) : Ea
     override fun undoLast() = databaseOperation { delegate.undoLast() }
     override fun reset() = databaseOperation { delegate.reset() }
     override fun report() = databaseOperation { delegate.report() }
+    override fun reportPage(days: Int?, offset: Int) = databaseOperation { delegate.reportPage(days, offset) }
     override fun historyPage(days: Int?, type: EventType?, before: EatingEvent?) =
         databaseOperation { delegate.historyPage(days, type, before) }
     override fun foodHistoryPage(days: Int?, kind: FoodKind?, before: EatingEvent?) =

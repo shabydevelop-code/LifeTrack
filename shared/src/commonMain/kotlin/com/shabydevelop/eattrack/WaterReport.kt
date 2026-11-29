@@ -45,10 +45,9 @@ fun WaterSummary(report: WaterReport, period: Int? = null) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(UiSpacing.small)) {
         SectionHeader("סיכום שתיית מים (מ״ל)", UiColors.water)
         OutlinedCard(Modifier.fillMaxWidth()) {
-            TableHeading(entries.map { it.first }, weights)
-            HorizontalDivider()
+            if (period == null) { TableHeading(entries.map { it.first }, weights); HorizontalDivider() }
             TableLine(weights, Modifier.padding(vertical = UiSpacing.normal)) { i ->
-                MetricValue(entries[i].second.milliliters.toString(), UiColors.water,
+                MetricValue(entries[i].second.milliliters.toString() + if (period != null) " מ״ל" else "", UiColors.water,
                     modifier = Modifier.clearAndSetSemantics { contentDescription = "${entries[i].first}: ${entries[i].second.milliliters} מיליליטר" })
             }
         }

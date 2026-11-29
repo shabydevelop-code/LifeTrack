@@ -21,6 +21,7 @@ fun ReportsScreen(report: EatingReport, error: Boolean, loadPage: suspend (Int?,
     var more by remember(period, report) { mutableStateOf(true) }
     var request by remember(period, report) { mutableIntStateOf(0) }
     LaunchedEffect(period, report, request) {
+        if (period == 0) { loading = false; more = false; return@LaunchedEffect }
         loading = true
         failed = false
         try {
@@ -37,11 +38,11 @@ fun ReportsScreen(report: EatingReport, error: Boolean, loadPage: suspend (Int?,
         item {
             Column(verticalArrangement = Arrangement.spacedBy(UiSpacing.small)) {
                 SectionHeader("תקופת הדיווח")
-                listOf(0..1, 2..3).forEach { range ->
+                listOf(0..3).forEach { range ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(UiSpacing.small)) {
                         range.forEach { index ->
                             FilterChip(selected = period == index, onClick = { period = index },
-                                label = { Text(labels[index], style = UiTypography.body) },
+                                label = { Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) { Text(labels[index], style = UiTypography.body) } },
                                 modifier = Modifier.weight(1f).heightIn(min = UiSpacing.touch))
                         }
                     }
@@ -50,16 +51,23 @@ fun ReportsScreen(report: EatingReport, error: Boolean, loadPage: suspend (Int?,
         }
         item { SectionHeader("סיכום דפוסי אכילה") }
         item { PeriodTable(report.periodRows(true).let { rows -> listOf(rows[period].copy(label = labels[period])) }, false) }
-        item { SectionHeader("דפוסי אכילה לפי תאריך") }
-        items(pages.flatMap { it.days }, key = { "food-" + it.label }) { day -> EatingChart(listOf(day)) }
+        if (period != 0 && pages.any { it.days.isNotEmpty() }) {
+            item { SectionHeader("דפוסי אכילה לפי תאריך") }
+            items(pages.flatMap { it.days }, key = { "food-" + it.label }) { day -> EatingChart(listOf(day)) }
+        }
         item { WaterSummary(report.water, period) }
-        item { SectionHeader("שתיית מים לפי תאריך", UiColors.water) }
-        items(pages.flatMap { it.water.days }, key = { "water-" + it.label }) { day -> WaterChart(listOf(day), false) }
+        if (period != 0 && pages.any { it.water.days.isNotEmpty() }) {
+            item { SectionHeader("שתיית מים לפי תאריך", UiColors.water) }
+            items(pages.flatMap { it.water.days }, key = { "water-" + it.label }) { day -> WaterChart(listOf(day), false) }
+        }
         item { ActivitySummary(report.activity, period) }
-        item { SectionHeader("פעילות אירובית לפי תאריך", UiColors.aerobic) }
-        items(pages.flatMap { it.activity.days }, key = { "activity-" + it.label }) { day -> ActivityChart(listOf(day), false) }
+        if (period != 0 && pages.any { it.activity.days.isNotEmpty() }) {
+            item { SectionHeader("פעילות אירובית לפי תאריך", UiColors.aerobic) }
+            items(pages.flatMap { it.activity.days }, key = { "activity-" + it.label }) { day -> ActivityChart(listOf(day), false) }
+        }
+        if (period != 0 && !loading && !failed && pages.all { it.days.isEmpty() }) item { Text("אין דיווחים לתקופה זו", style = UiTypography.body) }
         if (loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-        if (failed || (more && !loading)) item { AppTextButton(onClick = { request++ }) { Text(if (failed) "טעינה מחדש" else "טעינת דיווחים נוספים", style = UiTypography.body) } }
+        if (period != 0 && (failed || (more && !loading))) item { AppTextButton(onClick = { request++ }) { Text(if (failed) "טעינה מחדש" else "טעינת דיווחים נוספים", style = UiTypography.body) } }
     }
 }
 
