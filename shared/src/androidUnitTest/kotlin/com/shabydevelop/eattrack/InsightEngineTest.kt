@@ -40,10 +40,10 @@ class InsightEngineTest {
         assertNull(result.trend!!.summary)
         assertTrue(result.value!!.startsWith("143 "))
     }
-    @Test fun weeklyTotalsIncludeTodayAndZeroDays() {
+    @Test fun weeklyTotalsExcludePreTrackingDaysAndIncludeInternalZeroDays() {
         val events = listOf(EatingEvent(1, 110, EventType.AEROBIC, minutes = 60), EatingEvent(2, -90, EventType.AEROBIC, minutes = 11))
         val series = InsightEngine.forPeriod(events, ReportPeriod.WEEKLY, 180, { 200L-it*100L }) { 12 }.single().trend!!
-        assertEquals(listOf(0.0,0.0,0.0,0.0,11.0,0.0,60.0), series.values)
+        assertEquals(listOf(11.0,0.0,60.0), series.values)
     }
     @Test fun calendarBucketsIncludeEmptyMonths() {
         fun date(month: Int, day: Int): Long = java.util.Calendar.getInstance().apply {
