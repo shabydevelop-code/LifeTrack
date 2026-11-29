@@ -3,7 +3,6 @@ package com.shabydevelop.eattrack
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.background
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -38,24 +37,7 @@ fun ReportsScreen(report: EatingReport, error: Boolean, loadPage: suspend (Int?,
         verticalArrangement = Arrangement.Top) {
         if (error) item { Text("לא ניתן לטעון נתונים", color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(UiSpacing.small)) {
-                SectionHeader("תקופת הדיווח")
-                BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
-                val ranges = if (maxWidth >= 420.dp * fontScale) listOf(0..3) else listOf(0..1, 2..3)
-                Column(verticalArrangement = Arrangement.spacedBy(UiSpacing.small)) {
-                ranges.forEach { range ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(UiSpacing.small)) {
-                        range.forEach { index ->
-                            FilterChip(selected = period == index, onClick = { period = index },
-                                label = { Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) { Text(labels[index], style = UiTypography.body) } },
-                                modifier = Modifier.weight(1f).heightIn(min = UiSpacing.touch))
-                        }
-                    }
-                }
-                }
-                }
-            }
+            ReportFilter("תקופה", labels.mapIndexed { index, label -> index to label }, period) { period = it }
         }
         item { Spacer(Modifier.height(UiSpacing.normal)); SectionHeader("סיכום דפוסי אכילה"); Spacer(Modifier.height(UiSpacing.small)) }
         item { PeriodTable(report.periodRows(true).let { rows -> listOf(rows[period].copy(label = labels[period])) }, false) }
