@@ -19,7 +19,17 @@ def check(path):
         if c.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
             raise RuntimeError("Integrity check failed")
 def install(data):
-    adb("shell", "-T", "run-as", PKG, "sh", "-c", "'cat > databases/eattrack.loadtmp'", data=data)
+    import tempfile
+    with tempfile.TemporaryDirectory() as folder:
+        local = pathlib.Path(folder) / "payload.db"
+        local.write_bytes(data)
+        remote = "/data/local/tmp/lifetrack-load-" + __import__("uuid").uuid4().hex + ".db"
+        try:
+            adb("push", str(local), remote)
+            adb("shell", "chmod", "644", remote)
+            run("cp", remote, "databases/eattrack.loadtmp")
+        finally:
+            adb("shell", "rm", "-f", remote)
     if digest(read("databases/eattrack.loadtmp")) != digest(data):
         raise RuntimeError("Upload verification failed")
     run("rm", "-f", DB+"-journal", DB+"-wal", DB+"-shm")
@@ -28,7 +38,7 @@ def install(data):
         raise RuntimeError("Installed database verification failed")
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument("action", choices=["START","RESTORE"])
+    p.add_argument("action", choices=["START","RESTORE","RETRY"])
     p.add_argument("--count", type=int, default=10000)
     p.add_argument("--days", type=int, default=365)
     a=p.parse_args()
@@ -45,6 +55,23 @@ def main():
         install(data)
         manifest.unlink()
         print("Original database restored and verified. Backup retained:", backup)
+        return
+    if a.action=="RETRY":
+        meta=json.loads(manifest.read_text())
+        data=backup.read_bytes()
+        if meta["serial"]!=serial or meta["sha256"]!=digest(data):
+            raise RuntimeError("Device or backup mismatch")
+        stop()
+        if digest(read(DB))!=digest(data):
+            raise RuntimeError("Original database changed; refusing retry")
+        for suffix in ("-journal","-wal"):
+            size=run("sh","-c", "'if [ -f "+DB+suffix+" ]; then wc -c < "+DB+suffix+"; else echo 0; fi'").strip()
+            if int(size)!=0:
+                raise RuntimeError("Nonempty SQLite sidecar; refusing retry")
+        test=ROOT/"test.db"
+        check(test)
+        install(test.read_bytes())
+        print("Test database installed. All changes during test will be discarded by RESTORE.")
         return
     if ROOT.exists():
         raise RuntimeError("Backup directory already exists; retain or move it after verified restore")
