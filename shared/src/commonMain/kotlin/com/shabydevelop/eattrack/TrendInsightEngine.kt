@@ -77,7 +77,7 @@ internal object TrendInsightEngine {
             Metric("דיווחי ויתור", "דיווחים", InsightKind.AVOIDED, { it.type == EventType.AVOIDED })
         )
         val daily = period == ReportPeriod.DAILY
-        val span = period.dayLimit ?: run {
+        val observedSpan = run {
             val oldest = selected.first().timestamp
             var low = 1
             var high = 1
@@ -88,6 +88,7 @@ internal object TrendInsightEngine {
             }
             low
         }
+        val span = minOf(period.dayLimit ?: observedSpan, observedSpan)
         val width = if (span <= 31) 1 else 7
         val count = (span+width-1)/width
         val calendar = if (span > 90) calendarInsightBuckets(startOfDays(span), now) else emptyList()
