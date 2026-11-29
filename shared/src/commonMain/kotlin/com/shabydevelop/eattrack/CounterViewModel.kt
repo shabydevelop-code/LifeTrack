@@ -22,6 +22,9 @@ class CounterViewModel(private val repository: EatingDataSource, private val clo
         private set
     var feedbackType by mutableStateOf<EventType?>(null)
         private set
+    var feedbackUndoId by mutableStateOf<Long?>(null)
+        private set
+    private var addedEventId: Long? = null
     var failureSequence by mutableLongStateOf(0L)
         private set
     var successSequence by mutableLongStateOf(0L)
@@ -45,6 +48,7 @@ class CounterViewModel(private val repository: EatingDataSource, private val clo
         val message = pendingFeedback
         pendingFeedback = null
         if (message != null) {
+            feedbackUndoId = pendingReasonId
             feedbackType = pendingReasonType
             feedback = message
             successSequence++
@@ -72,17 +76,18 @@ class CounterViewModel(private val repository: EatingDataSource, private val clo
     init { reload() }
     fun reload() = refresh()
     fun addActivity(kind: ActivityKind, minutes: Int) = mutate(EventType.AEROBIC) {
-        repository.addEvent(EventType.AEROBIC, kind, minutes)
+        addedEventId = repository.addEvent(EventType.AEROBIC, kind, minutes)
         withContext(Dispatchers.Main) { celebrate(EventType.AEROBIC) }
         "הפעילות נשמרה"
     }
     fun addWater(milliliters: Int) = mutate(EventType.WATER) {
-        repository.addEvent(EventType.WATER, milliliters = milliliters)
+        addedEventId = repository.addEvent(EventType.WATER, milliliters = milliliters)
         withContext(Dispatchers.Main) { celebrate(EventType.WATER) }
         "דיווח שתיית מים נשמר"
     }
     fun addFood(kind: FoodKind, percent: Int) = mutate(if (percent == 100) EventType.HEALTHY else EventType.UNHEALTHY) {
         val id = repository.addFood(kind, percent)
+        addedEventId = id
         withContext(Dispatchers.Main) {
             if (percent == 100) celebrate(EventType.HEALTHY)
             else { pendingReasonType = EventType.UNHEALTHY; pendingReasonId = id; reasonError = false }
@@ -96,6 +101,7 @@ class CounterViewModel(private val repository: EatingDataSource, private val clo
         lastTap = now
         mutate(type) {
             val id = repository.addEvent(type)
+            addedEventId = id
             withContext(Dispatchers.Main) {
                 if (type == EventType.HEALTHY) celebrate(type)
                 else { pendingReasonType = type; pendingReasonId = id; reasonError = false }
@@ -106,6 +112,7 @@ class CounterViewModel(private val repository: EatingDataSource, private val clo
     fun updateEvent(event: EatingEvent, completed: (Boolean) -> Unit) {
         if (busy) return
         busy = true
+        feedbackUndoId = null
         viewModelScope.launch {
             try {
                 mutex.withLock {
@@ -126,6 +133,13 @@ class CounterViewModel(private val repository: EatingDataSource, private val clo
     fun deleteEvent(id: Long) = mutate {
         if (!repository.deleteEvent(id)) throw RepositoryFailure("Report not found")
         "הדיווח נמחק"
+    }
+    fun undoFeedback(id: Long) {
+        if (busy || feedbackUndoId != id) return
+        mutate {
+            if (!repository.deleteEvent(id)) throw RepositoryFailure("Report not found")
+            "הדיווח בוטל"
+        }
     }
     fun undo() = mutate {
         if (repository.undoLast()) "הדיווח האחרון בוטל" else "אין דיווח לביטול"
@@ -159,6 +173,8 @@ class CounterViewModel(private val repository: EatingDataSource, private val clo
         if (busy) return
         busy = true
         feedback = ""
+        feedbackUndoId = null
+        addedEventId = null
         viewModelScope.launch {
             try {
                 mutex.withLock {
@@ -166,6 +182,7 @@ class CounterViewModel(private val repository: EatingDataSource, private val clo
                     if (pendingReasonId != null && type == pendingReasonType) {
                         pendingFeedback = message
                     } else {
+                        feedbackUndoId = addedEventId
                         feedbackType = type
                         feedback = message
                         successSequence++

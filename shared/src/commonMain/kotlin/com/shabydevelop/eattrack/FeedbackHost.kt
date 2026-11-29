@@ -18,6 +18,6 @@ fun metricFeedbackColor(type: EventType?): Color = when (type) {
 @Composable
 fun AppFeedbackHost(state: SnackbarHostState, color: Color, modifier: Modifier = Modifier) {
     SnackbarHost(hostState = state, modifier = modifier) { data ->
-        Snackbar(snackbarData = data, containerColor = color, contentColor = if (color.luminance() > 0.179f) Color.Black else Color.White, shape = UiShapes.control)
+        Snackbar(snackbarData = data, containerColor = color, contentColor = if (color.luminance() > 0.179f) Color.Black else Color.White, actionColor = if (color.luminance() > 0.179f) Color.Black else Color.White, shape = UiShapes.control)
     }
 }

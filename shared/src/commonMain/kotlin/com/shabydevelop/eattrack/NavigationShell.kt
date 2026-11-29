@@ -34,9 +34,14 @@ fun NavigationShell(model: CounterViewModel, route: String, drawer: DrawerState,
             feedbackHost.currentSnackbarData?.dismiss()
             feedbackColor = metricFeedbackColor(model.feedbackType)
             successFeedback()
-            withTimeoutOrNull(successDuration) {
-                feedbackHost.showSnackbar(model.feedback, duration = SnackbarDuration.Indefinite)
+            val undoId = model.feedbackUndoId
+            val duration = if (undoId == null) successDuration else accessibilityManager?.calculateRecommendedTimeoutMillis(
+                originalTimeoutMillis = 5000L, containsIcons = false, containsText = true, containsControls = true
+            ) ?: 5000L
+            val result = withTimeoutOrNull(duration) {
+                feedbackHost.showSnackbar(model.feedback, actionLabel = if (undoId != null) "ביטול" else null, duration = SnackbarDuration.Indefinite)
             }
+            if (result == SnackbarResult.ActionPerformed && undoId != null) model.undoFeedback(undoId)
         }
     }
     var handledFailure by androidx.compose.runtime.saveable.rememberSaveable { mutableLongStateOf(model.failureSequence) }
