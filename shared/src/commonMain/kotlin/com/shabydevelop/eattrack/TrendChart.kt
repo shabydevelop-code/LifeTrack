@@ -20,6 +20,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.log10
+import kotlin.math.pow
+import androidx.compose.material3.MaterialTheme
 
 @Composable
 internal fun TrendChart(series: TrendSeries) {
@@ -31,12 +36,21 @@ internal fun TrendChart(series: TrendSeries) {
         "נשנושים לא בריאים" -> UiColors.unhealthy
         else -> UiColors.healthy
     }
-    val min = series.minimum
-    val max = (series.maximum ?: series.values.filterNotNull().maxOrNull() ?: 1.0).coerceAtLeast(min+1.0)
+    val rawMin = if (series.bars) 0.0 else series.minimum
+    val rawMax = (series.maximum ?: series.values.filterNotNull().maxOrNull() ?: 1.0).coerceAtLeast(rawMin + 1.0)
+    val target = (rawMax - rawMin) / 4.0
+    val magnitude = 10.0.pow(floor(log10(target)))
+    val step = (listOf(1.0, 2.0, 2.5, 5.0, 10.0).first { it * magnitude >= target } * magnitude).let { if (series.bars) it.coerceAtLeast(1.0).let { v -> ceil(v) } else it }
+    val min = floor(rawMin / step) * step
+    val max = ceil(rawMax / step) * step
+    val tickCount = ((max - min) / step).roundToInt()
+    val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .14f)
     val description = series.labels.zip(series.values).joinToString("; ") { (label,value) -> "$label: ${value?.let { trendNumber(it) } ?: "אין נתון"} ${series.unit}" }
     Column(verticalArrangement = Arrangement.spacedBy(UiSpacing.small)) {
-        Text("${trendNumber(max)} ${series.unit}", style = UiTypography.tableCell)
-        Canvas(Modifier.fillMaxWidth().height(100.dp).semantics { contentDescription = description }) {
+        Text(series.unit, style = UiTypography.tableCell)
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Canvas(Modifier.weight(1f).height(120.dp).semantics { contentDescription = description }) {
             val inset = 5.dp.toPx()
             val w = (size.width - 2*inset).coerceAtLeast(1f)
             val h = (size.height - 2*inset).coerceAtLeast(1f)
@@ -44,7 +58,10 @@ internal fun TrendChart(series: TrendSeries) {
                 val fraction = series.positions?.let { (it[i]-it.first())/(it.last()-it.first()).coerceAtLeast(0.000001) } ?: (i.toDouble()/(series.values.size-1).coerceAtLeast(1))
                 return Offset(inset + w*(1-fraction.toFloat()), inset + h*(1-(v-min)/(max-min)).toFloat())
             }
-            drawLine(color.copy(alpha=.4f), Offset(inset,inset+h), Offset(inset+w,inset+h), strokeWidth=1.dp.toPx())
+            for (i in 0..tickCount) {
+                val y = inset + h * i / tickCount
+                drawLine(gridColor, Offset(inset, y), Offset(inset+w, y), strokeWidth=1.dp.toPx())
+            }
             if (series.bars) {
                 val slot = w / series.values.size.coerceAtLeast(1)
                 val barWidth = slot * .65f
@@ -75,7 +92,11 @@ internal fun TrendChart(series: TrendSeries) {
             }
             drawPath(path, color, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
         }
-        Text(trendNumber(min), style = UiTypography.tableCell)
+        Column(Modifier.widthIn(min = 36.dp).height(120.dp).padding(vertical = 0.dp), verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.End) {
+            for (i in 0..tickCount) Text(trendNumber(max - i * step), style = UiTypography.tableCell, maxLines = 1)
+        }
+        }
+        }
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("סוף התקופה", style = UiTypography.tableCell, modifier = Modifier.weight(1f))
