@@ -28,7 +28,7 @@ internal fun InsightCard(insight: PersonalInsight) {
                 Text(insight.title, Modifier.weight(1f).semantics { heading() },
                     style = UiTypography.sectionTitle, color = MaterialTheme.colorScheme.onSurface)
             }
-            insight.value?.let { Text(it, style = UiTypography.counter, color = UiColors.primary) }
+            insight.value?.let { Text(it, style = UiTypography.counter, color = metricTextColor(it, UiColors.primary)) }
             if (insight.description.isNotBlank()) Text(insight.description, style = UiTypography.body)
         }
     }
