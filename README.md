@@ -60,14 +60,36 @@ $p = "$env:TEMP\LifeTrack.apk"; Invoke-WebRequest -Uri "https://github.com/shaby
 
 Development rules: [AGENTS.md](AGENTS.md).
 
-## External database load test
+## External database load test (Windows PowerShell)
 
-Requires Python 3 and a single connected Wireless ADB device. Run from repository root. START creates a verified original backup in the user home directory, adds synthetic records to a copy and installs that copy. RESTORE reinstalls the verified original. Do not enter real reports during testing; all test-session changes are discarded. Nonempty SQLite journal/WAL blocks START. Keep the backup private and retain it until restoration is verified. After successful RESTORE, move the backup directory outside the repository before another START.
+No local repository checkout or APK rebuild is required. Requires Python 3 and one connected Wireless ADB device. If ADB reports no devices, restart Wireless debugging on the phone and verify the connection.
 
-```powershell
-python scripts/load_test.py START --count 10000 --days 365
-```
+Download or update the standalone tool in the existing local working directory:
 
 ```powershell
-python scripts/load_test.py RESTORE
+New-Item -ItemType Directory -Force "C:\yossi\ChatGpt\LifeTrack" | Out-Null; Invoke-WebRequest -Uri "https://raw.githubusercontent.com/shabydevelop-code/LifeTrack/96d46674a087f0409ea369d48c60ff49e1e40d7b/scripts/load_test.py" -OutFile "C:\yossi\ChatGpt\LifeTrack\load_test.py" -ErrorAction Stop
 ```
+
+Start a test session with 10,000 synthetic events and 365 weight entries spread over one year:
+
+```powershell
+python C:\yossi\ChatGpt\LifeTrack\load_test.py START --count 10000 --days 365
+```
+
+START stops the app, saves the original database under `%USERPROFILE%\LifeTrack-load-test`, checks SQLite integrity, creates a test copy containing original and synthetic data, and installs the copy with SHA-256 verification. Nonempty SQLite journal/WAL blocks START. Keep the backup private and do not delete or overwrite it. If START reports Upload verification failed, update the script as above and use RETRY rather than START:
+
+```powershell
+python C:\yossi\ChatGpt\LifeTrack\load_test.py RETRY
+```
+
+RETRY verifies the device, backup hash and unchanged original database before installing the existing test copy. Binary transfer uses ADB push, followed by hash verification. If RETRY is not recognized, the local script is outdated. Do not bypass a verification failure.
+
+After successful installation, open the app and test startup, daily/weekly/monthly/total reports, pagination, history filters and editing, personal insights, weight history and weight insights. Do not enter real reports during the test; all test-session changes will be discarded.
+
+Restore the original database:
+
+```powershell
+python C:\yossi\ChatGpt\LifeTrack\load_test.py RESTORE
+```
+
+RESTORE verifies the backup and device, stops the app, reinstalls the original database and checks its SHA-256 hash. Reopen the app and verify the original reports and weights. Retain the backup until restoration is verified. After successful RESTORE, move the backup directory to a private location outside the repository before another START; never remove it while a test session is active. Do not commit databases or backups to Git.
