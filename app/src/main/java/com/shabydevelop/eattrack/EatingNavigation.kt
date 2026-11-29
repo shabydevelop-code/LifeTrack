@@ -55,7 +55,7 @@ internal fun EatingNavigation(model: CounterViewModel, appearance: AppearanceMod
                         SettingsScreen(model, appearance, changeAppearance, authenticator)
                     }
                     composable("weightInsights") { ProtectedArea { AndroidWeightInsightsScreen(insightPeriod) { insightPeriod = it } } }
-                    composable("weight") { ProtectedArea { AndroidWeightScreen() } }
+                    composable("weight") { ProtectedArea { AndroidWeightScreen(model) } }
                 }
     }
 }

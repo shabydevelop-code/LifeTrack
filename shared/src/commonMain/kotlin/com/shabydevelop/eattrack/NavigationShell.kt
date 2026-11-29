@@ -28,20 +28,24 @@ fun NavigationShell(model: CounterViewModel, route: String, drawer: DrawerState,
     val feedbackHost = remember { SnackbarHostState() }
     var feedbackColor by remember { mutableStateOf(UiColors.primary) }
     var handledSequence by androidx.compose.runtime.saveable.rememberSaveable { mutableLongStateOf(model.successSequence) }
-    LaunchedEffect(model.successSequence) {
+    LaunchedEffect(model.successSequence, route) {
         if (model.successSequence > handledSequence) {
             handledSequence = model.successSequence
             feedbackHost.currentSnackbarData?.dismiss()
             feedbackColor = metricFeedbackColor(model.feedbackType)
             successFeedback()
             val undoId = model.feedbackUndoId
-            val duration = if (undoId == null) successDuration else accessibilityManager?.calculateRecommendedTimeoutMillis(
+            val externalUndo = model.externalUndo
+            val canUndo = undoId != null || externalUndo != null
+            val duration = if (!canUndo) successDuration else accessibilityManager?.calculateRecommendedTimeoutMillis(
                 originalTimeoutMillis = 5000L, containsIcons = false, containsText = true, containsControls = true
             ) ?: 5000L
             val result = withTimeoutOrNull(duration) {
-                feedbackHost.showSnackbar(model.feedback, actionLabel = if (undoId != null) "ביטול" else null, duration = SnackbarDuration.Indefinite)
+                feedbackHost.showSnackbar(model.feedback, actionLabel = if (canUndo) "ביטול" else null, duration = SnackbarDuration.Indefinite)
             }
-            if (result == SnackbarResult.ActionPerformed && undoId != null) model.undoFeedback(undoId)
+            if (result == SnackbarResult.ActionPerformed) {
+                if (undoId != null) model.undoFeedback(undoId) else externalUndo?.invoke()
+            }
         }
     }
     var handledFailure by androidx.compose.runtime.saveable.rememberSaveable { mutableLongStateOf(model.failureSequence) }

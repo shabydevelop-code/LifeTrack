@@ -25,6 +25,16 @@ class CounterViewModel(private val repository: EatingDataSource, private val clo
     var feedbackUndoId by mutableStateOf<Long?>(null)
         private set
     private var addedEventId: Long? = null
+    var externalUndo: (() -> Unit)? = null
+        private set
+    fun publishFeedback(message: String, undo: (() -> Unit)? = null) {
+        feedbackUndoId = null
+        externalUndo = undo
+        feedbackType = null
+        feedback = message
+        successSequence++
+    }
+    fun publishFailure() { externalUndo = null; feedbackUndoId = null; failureSequence++ }
     var failureSequence by mutableLongStateOf(0L)
         private set
     var successSequence by mutableLongStateOf(0L)
@@ -48,6 +58,7 @@ class CounterViewModel(private val repository: EatingDataSource, private val clo
         val message = pendingFeedback
         pendingFeedback = null
         if (message != null) {
+            externalUndo = null
             feedbackUndoId = pendingReasonId
             feedbackType = pendingReasonType
             feedback = message
@@ -112,6 +123,7 @@ class CounterViewModel(private val repository: EatingDataSource, private val clo
     fun updateEvent(event: EatingEvent, completed: (Boolean) -> Unit) {
         if (busy) return
         busy = true
+        externalUndo = null
         feedbackUndoId = null
         viewModelScope.launch {
             try {
@@ -173,6 +185,7 @@ class CounterViewModel(private val repository: EatingDataSource, private val clo
         if (busy) return
         busy = true
         feedback = ""
+        externalUndo = null
         feedbackUndoId = null
         addedEventId = null
         viewModelScope.launch {

@@ -29,9 +29,9 @@ internal class WeightRepository(context: Context) : AutoCloseable, WeightDataSou
         db.readableDatabase.query("weight_entries", arrayOf("id","created_at","grams"), selection,args,null,null,order,limit).use { c ->
             buildList { while (c.moveToNext()) add(WeightEntry(c.getLong(0),c.getLong(1),c.getInt(2))) }
         }
-    override fun add(grams: Int) {
+    override fun add(grams: Int): Long {
         require(grams > 0)
-        db.writableDatabase.insertOrThrow("weight_entries",null,ContentValues().apply {
+        return db.writableDatabase.insertOrThrow("weight_entries",null,ContentValues().apply {
             put("created_at",PlatformClock.nowMillis()); put("grams",grams)
         })
     }
@@ -41,6 +41,6 @@ internal class WeightRepository(context: Context) : AutoCloseable, WeightDataSou
         if (db.writableDatabase.update("weight_entries", values, "id = ?", arrayOf(entry.id.toString())) != 1)
             throw android.database.SQLException("Weight entry not found")
     }
-    override fun delete(id: Long) { db.writableDatabase.delete("weight_entries","id = ?",arrayOf(id.toString())) }
+    override fun delete(id: Long) { if (db.writableDatabase.delete("weight_entries","id = ?",arrayOf(id.toString())) != 1) throw android.database.SQLException("Weight entry not found") }
     override fun close() = db.close()
 }

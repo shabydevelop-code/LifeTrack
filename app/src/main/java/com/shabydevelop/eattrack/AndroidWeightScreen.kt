@@ -7,7 +7,7 @@ import kotlinx.coroutines.withContext
 import java.util.Locale
 
 @Composable
-internal fun AndroidWeightScreen() {
+internal fun AndroidWeightScreen(model: CounterViewModel) {
     val context = LocalContext.current.applicationContext
     WeightScreen(PlatformClock, { period, cursor, action ->
         withContext(Dispatchers.IO) {
@@ -17,5 +17,5 @@ internal fun AndroidWeightScreen() {
         { grams -> String.format(Locale.getDefault(), "%.1f", grams / 1000.0) },
         ::editableWeightKg,
         ::parseWeightGrams,
-        { timestamp, change -> DateTimeFields(timestamp, change = change) })
+        { timestamp, change -> DateTimeFields(timestamp, change = change) }, model::publishFeedback, model::publishFailure)
 }

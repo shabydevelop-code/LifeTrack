@@ -18,7 +18,7 @@ interface EatingDataSource {
 interface WeightDataSource {
     fun page(days: Int, after: WeightEntry? = null): WeightPage
     fun summary(): WeightSummary?
-    fun add(grams: Int)
+    fun add(grams: Int): Long
     fun update(entry: WeightEntry)
     fun delete(id: Long)
 }

@@ -16,7 +16,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import kotlinx.coroutines.launch
 
 @Composable
-fun WeightScreen(clock: AppClock, load: suspend (Int, WeightEntry?, (WeightDataSource) -> Unit) -> Pair<WeightPage, WeightSummary?>, formatDateTime: (Long) -> String, kg: (Int) -> String, editKg: (Int) -> String, parseGrams: (String) -> Int?, dateTimeFields: @Composable (Long, (Long) -> Unit) -> Unit) {
+fun WeightScreen(clock: AppClock, load: suspend (Int, WeightEntry?, (WeightDataSource) -> Unit) -> Pair<WeightPage, WeightSummary?>, formatDateTime: (Long) -> String, kg: (Int) -> String, editKg: (Int) -> String, parseGrams: (String) -> Int?, dateTimeFields: @Composable (Long, (Long) -> Unit) -> Unit, feedback: (String, (() -> Unit)?) -> Unit, failure: () -> Unit) {
     val scope = rememberCoroutineScope()
     var entries by remember { mutableStateOf<List<WeightEntry>>(emptyList()) }
     var period by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(ReportPeriod.WEEKLY.days) }
@@ -29,7 +29,7 @@ fun WeightScreen(clock: AppClock, load: suspend (Int, WeightEntry?, (WeightDataS
     var edit by remember { mutableStateOf<WeightEntry?>(null) }
     var timestamp by remember { mutableLongStateOf(0L) }
     var delete by remember { mutableStateOf<WeightEntry?>(null) }
-    fun refresh(append: Boolean = false, action: (WeightDataSource) -> Unit = {}) {
+    fun refresh(append: Boolean = false, message: String? = null, completed: (() -> Unit)? = null, action: (WeightDataSource) -> Unit = {}) {
         busy = true
         scope.launch {
             try {
@@ -40,7 +40,9 @@ fun WeightScreen(clock: AppClock, load: suspend (Int, WeightEntry?, (WeightDataS
                 summary = totals
                 more = page.hasMore
                 error = false
-            } catch (e: RepositoryFailure) { error = true }
+                if (message != null) feedback(message, null)
+                completed?.invoke()
+            } catch (e: RepositoryFailure) { error = true; if (message != null || completed != null) failure() }
             finally { busy = false }
         }
     }
@@ -110,14 +112,17 @@ fun WeightScreen(clock: AppClock, load: suspend (Int, WeightEntry?, (WeightDataS
                 if (edit != null) dateTimeFields(timestamp) { timestamp = it }
                 if (edit != null && timestamp > clock.nowMillis()) Text("לא ניתן לבחור מועד עתידי", color = MaterialTheme.colorScheme.error)
             } },
-            confirmButton = { AppTextButton(onClick = { grams?.let { value -> val existing = edit; val time = timestamp; refresh { repo -> if (existing == null) repo.add(value) else repo.update(existing.copy(grams = value, timestamp = time)) } }; add = false }, enabled = grams != null && grams > 0 && timestamp <= clock.nowMillis() && !busy) { Text("שמירה") } },
+            confirmButton = { AppTextButton(onClick = { grams?.let { value -> val existing = edit; val time = timestamp; if (existing == null) {
+                var id: Long? = null
+                refresh(completed = { id?.let { savedId -> feedback("השקילה נשמרה") { if (!busy) refresh(message = "השקילה בוטלה") { it.delete(savedId) } } } }) { repo -> id = repo.add(value) }
+            } else refresh(message = "השקילה עודכנה") { repo -> repo.update(existing.copy(grams = value, timestamp = time)) } }; add = false }, enabled = grams != null && grams > 0 && timestamp <= clock.nowMillis() && !busy) { Text("שמירה") } },
             dismissButton = { EditDialogActions(!busy, { add = false }, edit?.let { entry -> { delete = entry } }) })
     }
     delete?.let { entry ->
         DeleteConfirmationDialog("מחיקת שקילה", "השקילה תימחק לצמיתות. להמשיך?", !busy, { delete = null }) {
             delete = null
             add = false
-            refresh { it.delete(entry.id) }
+            refresh(message = "השקילה נמחקה") { it.delete(entry.id) }
         }
     }
 }
