@@ -26,7 +26,6 @@ internal fun EatingNavigation(model: CounterViewModel, appearance: AppearanceMod
     val route = entry?.destination?.route ?: "home"
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
-    BackHandler(drawer.isOpen) { scope.launch { drawer.close() } }
     val context = LocalContext.current
     val version = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "" }
     val view = androidx.compose.ui.platform.LocalView.current
@@ -56,6 +55,10 @@ internal fun EatingNavigation(model: CounterViewModel, appearance: AppearanceMod
                     }
                     composable("weightInsights") { ProtectedArea { AndroidWeightInsightsScreen(insightPeriod) { insightPeriod = it } } }
                     composable("weight") { ProtectedArea { AndroidWeightScreen(model) } }
+                }
+                // Register after NavHost so the open drawer takes precedence over navigation.
+                BackHandler(drawer.currentValue == DrawerValue.Open || drawer.targetValue == DrawerValue.Open) {
+                    scope.launch { drawer.close() }
                 }
     }
 }
