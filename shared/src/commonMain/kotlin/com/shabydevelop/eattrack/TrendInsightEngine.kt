@@ -76,7 +76,7 @@ internal object TrendInsightEngine {
             val labels = values.indices.map { i -> if (daily) "דיווח ${i+1}" else if (calendar.isNotEmpty()) calendar[i].label else "ימים ${i*width+1}–${minOf(span,(i+1)*width)}" }
             val bucket = when {
                 daily -> "כל עמודה: דיווח"
-                calendar.isNotEmpty() -> "כל עמודה: ${if (span <= 366) "חודש" else if (span <= 1096) "רבעון" else "שנה או מספר שנים"} (התקופה האחרונה חלקית)"
+                calendar.isNotEmpty() -> "כל עמודה: חודש (החודש הנוכחי חלקי)"
                 width == 1 -> "כל עמודה: יום"
                 else -> "כל עמודה: עד $width ימים"
             }
