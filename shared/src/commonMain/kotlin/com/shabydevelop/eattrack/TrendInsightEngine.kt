@@ -58,14 +58,17 @@ internal object TrendInsightEngine {
         // Today is incomplete: keep it out of multi-day comparisons.
         val window = if (daily) 1 else span-1
         if (!daily && window < 3) return emptyList()
-        val width = if (daily) 1 else ((window+11)/12).coerceAtLeast(1)
+        val width = 1
         val count = if (daily) 6 else (window+width-1)/width
         val result = mutableListOf<PersonalInsight>()
         run {
             val buckets = List(count) { mutableListOf<EatingEvent>() }
             val boundaries = if (daily) emptyList() else List(count+1) { startOfDays(1 + (window-it*width).coerceAtLeast(0)) }
             for (event in selected) {
-                val index = if (daily) hour(event.timestamp)/4 else (0 until count).firstOrNull { event.timestamp >= boundaries[it] && event.timestamp < boundaries[it+1] } ?: -1
+                val index = if (daily) hour(event.timestamp)/4 else {
+                    val found = boundaries.binarySearch(event.timestamp)
+                    if (found >= 0) found else -found-2
+                }
                 if (index in buckets.indices) buckets[index].add(event)
             }
             val labels = List(count) { i -> if (daily) "${i*4}:00" else "לפני ${window-i*width}–${(window-(i+1)*width+1).coerceAtLeast(1)} ימים" }
@@ -91,7 +94,7 @@ internal object TrendInsightEngine {
     }
     private fun foodRate(events: List<EatingEvent>, kind: FoodKind): Double? {
         val food = events.filter { it.type.isFood && it.foodKind == kind }
-        if (food.size < 2) return null
+        if (food.isEmpty()) return null
         return 100.0 * food.count { it.classifiedType == EventType.HEALTHY } / food.size
     }
 }

@@ -11,6 +11,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -36,25 +39,35 @@ internal fun TrendChart(series: TrendSeries) {
             val h = (size.height - 2*inset).coerceAtLeast(1f)
             fun point(i: Int, v: Double): Offset {
                 val fraction = series.positions?.let { (it[i]-it.first())/(it.last()-it.first()).coerceAtLeast(0.000001) } ?: (i.toDouble()/(series.values.size-1).coerceAtLeast(1))
-                return Offset(inset + w*fraction.toFloat(), inset + h*(1-(v-min)/(max-min)).toFloat())
+                return Offset(inset + w*(1-fraction.toFloat()), inset + h*(1-(v-min)/(max-min)).toFloat())
             }
             drawLine(color.copy(alpha=.4f), Offset(inset,inset+h), Offset(inset+w,inset+h), strokeWidth=1.dp.toPx())
-            series.values.forEachIndexed { i,v ->
-                if (v != null) {
+            val path = Path()
+            var previous: Offset? = null
+            series.values.forEachIndexed { i, v ->
+                if (v == null) {
+                    previous = null
+                } else {
                     val p = point(i,v)
-                    if (i>0) series.values[i-1]?.let { drawLine(color,point(i-1,it),p,strokeWidth=2.dp.toPx()) }
-                    drawCircle(color, radius=3.dp.toPx(), center=p)
+                    val old = previous
+                    if (old == null) path.moveTo(p.x,p.y)
+                    else {
+                        val middle = (old.x+p.x)/2
+                        path.cubicTo(middle,old.y,middle,p.y,p.x,p.y)
+                    }
+                    previous = p
                 }
             }
+            drawPath(path, color, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
         }
         Text(trendNumber(min), style = UiTypography.tableCell)
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(series.labels.firstOrNull().orEmpty(), style = UiTypography.tableCell, modifier = Modifier.weight(1f))
-                Text(series.labels.lastOrNull().orEmpty(), style = UiTypography.tableCell, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                Text("סוף התקופה", style = UiTypography.tableCell, modifier = Modifier.weight(1f))
+                Text("תחילת התקופה", style = UiTypography.tableCell, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
             }
         }
-        if (series.values.any { it == null }) Text("מקטע חסר: אין נתון", style = UiTypography.tableCell)
+
     }
 }
 
@@ -78,21 +91,18 @@ internal fun TrendDetails(series: TrendSeries) {
     val delta = summary.last-summary.first
     val changeUnit = if (!series.weight && series.maximum == 100.0) "נקודות אחוז" else series.unit
     TrendDetailRow("מגמה", direction)
-    TrendDetailRow("שינוי", "${if (delta > 0) "+" else ""}${trendNumber(delta)} $changeUnit")
+
     TrendChart(series)
     HorizontalDivider()
-    TrendDetailRow("תקופת ניתוח", if (series.weight) "${series.labels.first()} – ${series.labels.last()}" else if (summary.daily) "היום" else "${summary.days} ימים שהסתיימו")
+    TrendDetailRow("תקופת ניתוח", if (series.weight) "${series.labels.first()} – ${series.labels.last()}" else if (summary.daily) "היום" else "${summary.days} ימים")
     TrendDetailRow("ערך התחלתי", "${trendNumber(summary.first)} ${series.unit}")
     TrendDetailRow("ערך סופי", "${trendNumber(summary.last)} ${series.unit}")
     if (series.weight) {
         TrendDetailRow("ימי שקילה", summary.observed.toString())
         if (summary.first > 0) TrendDetailRow("שינוי יחסי", "${trendNumber(delta/summary.first*100)}%")
         summary.elapsedDays?.takeIf { it >= 7 }?.let { TrendDetailRow("שינוי שבועי ממוצע", "${trendNumber(delta*7/it)} ק״ג") }
-    } else TrendDetailRow("כיסוי נתונים", "${summary.observed} מתוך ${summary.segments} מקטעים")
-    if (summary.direction == TrendDirection.UP || summary.direction == TrendDirection.DOWN) {
-        TrendDetailRow("עקביות כיוון", "${(summary.agreement*100).roundToInt()}%")
-    }
-    TrendDetailRow("בסיס התצפית", if (summary.broaderCoverage) "כיסוי רחב יותר" else "ראשוני")
+    } else if (!summary.daily) TrendDetailRow("ימי דיווח", "${summary.observed} מתוך ${summary.days}")
+    TrendDetailRow("שינוי", "${if (delta > 0) "+" else ""}${trendNumber(delta)} $changeUnit")
 }
 
 @Composable
