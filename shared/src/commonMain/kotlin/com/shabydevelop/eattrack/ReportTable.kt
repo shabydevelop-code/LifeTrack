@@ -80,13 +80,12 @@ fun MetricValue(value: String, color: Color, modifier: Modifier = Modifier) {
     Text(value, modifier = modifier, color = color, style = UiTypography.tableCell, textAlign = TextAlign.Center)
 }
 
+private val periodWeights = listOf(1.15f, 0.8f, 1.35f, 0.8f, 1.35f, 0.7f)
+
 @Composable
-fun PeriodTable(rows: List<PeriodRow>, showRanges: Boolean, firstLabel: String = "תקופה") {
-    val weights = listOf(1.15f, 0.8f, 1.35f, 0.8f, 1.35f, 0.7f)
-    val labels = listOf(firstLabel, "ארוחות בריאות", "ארוחות לא בריאות", "נשנושים בריאים", "נשנושים לא בריאים", "ויתור")
-    val colors = listOf(UiColors.healthy, UiColors.unhealthy, UiColors.healthy, UiColors.unhealthy, UiColors.avoided)
-    TableFrame {
-        Column(Modifier.fillMaxWidth().tableHeaderBackground().clearAndSetSemantics {
+fun PeriodTableHeading(firstLabel: String, modifier: Modifier = Modifier) {
+    val weights = periodWeights
+        Column(modifier.fillMaxWidth().tableHeaderBackground().clearAndSetSemantics {
             heading()
             contentDescription = "$firstLabel, ארוחות: בריא ולא בריא, נשנושים: בריא ולא בריא, ויתור"
         }) {
@@ -97,7 +96,15 @@ fun PeriodTable(rows: List<PeriodRow>, showRanges: Boolean, firstLabel: String =
                 if (i in 1..4) TableHeaderText(if (i % 2 == 1) "בריא" else "לא\u00A0בריא", textAlign = TextAlign.Center)
             }
         }
-        rows.forEach { row ->
+
+}
+
+@Composable
+fun PeriodTableRow(row: PeriodRow, showRanges: Boolean, firstLabel: String = "תקופה", modifier: Modifier = Modifier) {
+    val weights = periodWeights
+    val labels = listOf(firstLabel, "ארוחות בריאות", "ארוחות לא בריאות", "נשנושים בריאים", "נשנושים לא בריאים", "ויתור")
+    val colors = listOf(UiColors.healthy, UiColors.unhealthy, UiColors.healthy, UiColors.unhealthy, UiColors.avoided)
+    Column(modifier.fillMaxWidth()) {
             val food = row.food
             val values = listOf(food.meals.healthyCount, food.meals.unhealthyCount, food.snacks.healthyCount, food.snacks.unhealthyCount, row.counts[2])
             HorizontalDivider()
@@ -111,7 +118,15 @@ fun PeriodTable(rows: List<PeriodRow>, showRanges: Boolean, firstLabel: String =
 
                 } else MetricValue(values[i - 1].toString(), colors[i - 1])
             }
-        }
+
+    }
+}
+
+@Composable
+fun PeriodTable(rows: List<PeriodRow>, showRanges: Boolean, firstLabel: String = "תקופה") {
+    TableFrame {
+        PeriodTableHeading(firstLabel)
+        rows.forEach { PeriodTableRow(it, showRanges, firstLabel) }
     }
 }
 

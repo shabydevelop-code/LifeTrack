@@ -13,6 +13,7 @@ object PlatformReportCalendar {
         fun shifted(base: Calendar, days: Int) = (base.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, days) }
         val week = shifted(today, -6)
         val month = shifted(today, -29)
+        val short = SimpleDateFormat("dd/MM/yy", Locale.getDefault())
         val format = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
         return ReportPeriods(now.timeInMillis,today.timeInMillis,week.timeInMillis,month.timeInMillis,
             format.format(today.time),format.format(week.time)+" – "+format.format(today.time),
@@ -21,7 +22,7 @@ object PlatformReportCalendar {
                 var start = shifted(today, -offset)
                 val earliest = if (days == null) first ?: today.timeInMillis else shifted(today, -(days - 1).coerceAtLeast(0)).timeInMillis
                 while (days != 0 && size < 30 && shifted(start,1).timeInMillis > earliest) {
-                    add(ReportDay(start.timeInMillis, shifted(start,1).timeInMillis, format.format(start.time)))
+                    add(ReportDay(start.timeInMillis, shifted(start,1).timeInMillis, short.format(start.time)))
                     start = shifted(start,-1)
                 }
             })
