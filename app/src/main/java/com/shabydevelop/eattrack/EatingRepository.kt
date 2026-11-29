@@ -182,13 +182,14 @@ class EatingRepository(context: Context) : EatingDataSource {
     override fun count(type: EventType): Long = DatabaseUtils.queryNumEntries(db.readableDatabase, "unhealthy_eating_events", "event_type = ?", arrayOf(type.name))
 }
 
-internal class EatingDatabase(context: Context) : SQLiteOpenHelper(context, "eattrack.db", null, 10) {
+internal class EatingDatabase(context: Context) : SQLiteOpenHelper(context, "eattrack.db", null, 11) {
     override fun onCreate(db: SQLiteDatabase) {
         createEvents(db)
         addFoodColumns(db)
         createIndex(db)
         createWeights(db)
         createWeightIndex(db)
+        createArchives(db)
     }
 
     private fun createEvents(db: SQLiteDatabase) {
@@ -211,6 +212,35 @@ internal class EatingDatabase(context: Context) : SQLiteOpenHelper(context, "eat
 
     private fun createWeightIndex(db: SQLiteDatabase) {
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_weight_time ON weight_entries(created_at DESC, id DESC)")
+    }
+
+    private fun createArchives(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS eating_events_archive (id INTEGER PRIMARY KEY, created_at INTEGER NOT NULL, event_type TEXT NOT NULL, reasons TEXT NOT NULL, activity_kind TEXT NOT NULL, minutes INTEGER NOT NULL, milliliters INTEGER NOT NULL, food_kind TEXT NOT NULL, healthy_percent INTEGER)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_eating_archive_time ON eating_events_archive(created_at, id)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS weight_entries_archive (id INTEGER PRIMARY KEY, created_at INTEGER NOT NULL, grams INTEGER NOT NULL CHECK (grams > 0))")
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_weight_archive_time ON weight_entries_archive(created_at, id)")
+    }
+
+    override fun onOpen(db: SQLiteDatabase) {
+        super.onOpen(db)
+        if (db.isReadOnly) return
+        val cutoff = java.util.Calendar.getInstance().apply {
+            set(java.util.Calendar.DAY_OF_MONTH, 1)
+            set(java.util.Calendar.HOUR_OF_DAY, 0)
+            set(java.util.Calendar.MINUTE, 0)
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+            add(java.util.Calendar.MONTH, -11)
+        }.timeInMillis
+        db.beginTransaction()
+        try {
+            val columns = "id, created_at, event_type, reasons, activity_kind, minutes, milliliters, food_kind, healthy_percent"
+            db.execSQL("INSERT INTO eating_events_archive ($columns) SELECT $columns FROM unhealthy_eating_events WHERE created_at < ?", arrayOf(cutoff))
+            db.execSQL("DELETE FROM unhealthy_eating_events WHERE created_at < ?", arrayOf(cutoff))
+            db.execSQL("INSERT INTO weight_entries_archive (id, created_at, grams) SELECT id, created_at, grams FROM weight_entries WHERE created_at < ?", arrayOf(cutoff))
+            db.execSQL("DELETE FROM weight_entries WHERE created_at < ?", arrayOf(cutoff))
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -239,5 +269,6 @@ internal class EatingDatabase(context: Context) : SQLiteOpenHelper(context, "eat
             createIndex(db)
         }
         if (oldVersion < 10) addFoodColumns(db)
+        if (oldVersion < 11) createArchives(db)
     }
 }
