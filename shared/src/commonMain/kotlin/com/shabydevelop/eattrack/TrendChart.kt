@@ -11,6 +11,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
@@ -26,6 +28,7 @@ internal fun TrendChart(series: TrendSeries) {
         "שתיית מים" -> UiColors.water
         "דיווחי ויתור" -> UiColors.avoided
         "משקל" -> UiColors.primary
+        "נשנושים לא בריאים" -> UiColors.healthy.copy(red = .8f, green = .2f, blue = .2f)
         else -> UiColors.healthy
     }
     val min = series.minimum
@@ -42,6 +45,18 @@ internal fun TrendChart(series: TrendSeries) {
                 return Offset(inset + w*(1-fraction.toFloat()), inset + h*(1-(v-min)/(max-min)).toFloat())
             }
             drawLine(color.copy(alpha=.4f), Offset(inset,inset+h), Offset(inset+w,inset+h), strokeWidth=1.dp.toPx())
+            if (series.bars) {
+                val slot = w / series.values.size.coerceAtLeast(1)
+                val barWidth = slot * .65f
+                series.values.forEachIndexed { i, value ->
+                    val v = value ?: 0.0
+                    val barHeight = (h * (v / max).toFloat()).coerceAtLeast(1.dp.toPx())
+                    drawRect(if (v == 0.0) Color.Gray else color,
+                        topLeft = Offset(inset + w - (i + .5f)*slot - barWidth/2, inset+h-barHeight),
+                        size = Size(barWidth, barHeight))
+                }
+                return@Canvas
+            }
             val path = Path()
             var previous: Offset? = null
             series.values.forEachIndexed { i, v ->
