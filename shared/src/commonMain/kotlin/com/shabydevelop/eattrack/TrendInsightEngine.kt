@@ -30,6 +30,7 @@ internal fun classifyTrend(points: List<Pair<Double, Double>>, threshold: Double
 data class TrendSummary(val direction: TrendDirection, val first: Double, val last: Double, val days: Int, val daily: Boolean, val observed: Int, val segments: Int, val agreement: Double, val broaderCoverage: Boolean, val elapsedDays: Double? = null)
 
 internal data class InsightBucket(val start: Long, val label: String)
+internal expect fun insightDate(timestamp: Long, withTime: Boolean = false): String
 internal expect fun calendarInsightBuckets(start: Long, now: Long): List<InsightBucket>
 
 internal object TrendInsightEngine {
@@ -105,7 +106,14 @@ internal object TrendInsightEngine {
                 }
                 totals
             }
-            val labels = values.indices.map { i -> if (daily) "דיווח ${i+1}" else if (calendar.isNotEmpty()) calendar[i].label else "ימים ${i*width+1}–${minOf(span,(i+1)*width)}" }
+            val labels = values.indices.map { i ->
+                if (daily) insightDate(reports[i].timestamp, true)
+                else {
+                    val first = insightDate(boundaries[i])
+                    val last = insightDate(boundaries.getOrNull(i+1)?.minus(1) ?: now)
+                    if (first == last) first else "$first – $last"
+                }
+            }
             val bars = daily || metric.kind == InsightKind.GENERAL || values.size < 2
             val bucket = when {
                 daily -> "כל עמודה: דיווח"
