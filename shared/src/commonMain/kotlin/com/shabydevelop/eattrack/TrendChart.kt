@@ -1,6 +1,10 @@
 package com.shabydevelop.eattrack
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.*
+import kotlin.math.abs
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
 import androidx.compose.material3.HorizontalDivider
@@ -46,16 +50,24 @@ internal fun TrendChart(series: TrendSeries) {
     val tickCount = ((max - min) / step).roundToInt()
     val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .14f)
     val description = series.labels.zip(series.values).joinToString("; ") { (label,value) -> "$label: ${value?.let { trendNumber(it) } ?: "אין נתון"} ${series.unit}" }
+    var selected by remember(series) { mutableStateOf<Int?>(null) }
+    fun fraction(i: Int): Double = if (series.bars) (i + .5) / series.values.size.coerceAtLeast(1) else series.positions?.let { (it[i]-it.first())/(it.last()-it.first()).coerceAtLeast(0.000001) } ?: (i.toDouble()/(series.values.size-1).coerceAtLeast(1))
     Column(verticalArrangement = Arrangement.spacedBy(UiSpacing.small)) {
         Text(series.unit, style = UiTypography.tableCell)
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Canvas(Modifier.weight(1f).height(120.dp).semantics { contentDescription = description }) {
+        Canvas(Modifier.weight(1f).height(120.dp).pointerInput(series) {
+            detectTapGestures { tap ->
+                val inset = 5.dp.toPx()
+                val w = (size.width - 2 * inset).coerceAtLeast(1f)
+                selected = series.values.indices.filter { series.values[it] != null }.minByOrNull { abs(tap.x - (inset + w * (1 - fraction(it).toFloat()))) }
+            }
+        }.semantics { contentDescription = description }) {
             val inset = 5.dp.toPx()
             val w = (size.width - 2*inset).coerceAtLeast(1f)
             val h = (size.height - 2*inset).coerceAtLeast(1f)
             fun point(i: Int, v: Double): Offset {
-                val fraction = series.positions?.let { (it[i]-it.first())/(it.last()-it.first()).coerceAtLeast(0.000001) } ?: (i.toDouble()/(series.values.size-1).coerceAtLeast(1))
+                val fraction = fraction(i)
                 return Offset(inset + w*(1-fraction.toFloat()), inset + h*(1-(v-min)/(max-min)).toFloat())
             }
             for (i in 0..tickCount) {
@@ -66,11 +78,12 @@ internal fun TrendChart(series: TrendSeries) {
                 val slot = w / series.values.size.coerceAtLeast(1)
                 val barWidth = slot * .65f
                 series.values.forEachIndexed { i, value ->
-                    val v = value ?: 0.0
+                    val v = value ?: return@forEachIndexed
                     val barHeight = (h * (v / max).toFloat()).coerceAtLeast(1.dp.toPx())
                     drawRect(if (v == 0.0) Color.Gray else color,
                         topLeft = Offset(inset + w - (i + .5f)*slot - barWidth/2, inset+h-barHeight),
                         size = Size(barWidth, barHeight))
+                    if (selected == i) drawRect(color, topLeft = Offset(inset + w - (i + .5f)*slot - barWidth/2, inset+h-barHeight), size = Size(barWidth, barHeight), style = Stroke(2.dp.toPx()))
                 }
                 return@Canvas
             }
@@ -91,11 +104,20 @@ internal fun TrendChart(series: TrendSeries) {
                 }
             }
             drawPath(path, color, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+            series.values.forEachIndexed { i, v ->
+                if (v != null && (series.weight || v > 0.0 || selected == i)) {
+                    drawCircle(color, radius = if (selected == i) 5.dp.toPx() else 3.dp.toPx(), center = point(i, v))
+                }
+            }
         }
         Column(Modifier.widthIn(min = 36.dp).height(120.dp).padding(vertical = 0.dp), verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.End) {
             for (i in 0..tickCount) Text(trendNumber(max - i * step), style = UiTypography.tableCell, maxLines = 1)
         }
         }
+        }
+        selected?.let { i ->
+            val value = series.values.getOrNull(i)
+            if (value != null) Text("${series.labels[i]}: ${trendNumber(value)} ${series.unit}", style = UiTypography.body)
         }
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
