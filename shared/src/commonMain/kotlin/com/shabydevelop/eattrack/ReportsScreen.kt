@@ -49,7 +49,7 @@ fun ReportsScreen(report: EatingReport, error: Boolean, loadPage: suspend (Int?,
         if (period != 0 && foodDays.isNotEmpty()) {
             item { Spacer(Modifier.height(UiSpacing.normal)); SectionHeader("דפוסי אכילה לפי תאריך"); Spacer(Modifier.height(UiSpacing.small)); PeriodTableHeading("תאריך", Modifier.tableSegment(top = true)) }
             itemsIndexed(foodDays, key = { _, day -> "food-" + day.label }) { index, day ->
-                PeriodTableRow(PeriodRow(day.label, "", listOf(day.healthy, day.count, day.avoided), day.food), false, "תאריך", Modifier.tableSegment(bottom = index == foodDays.lastIndex))
+                PeriodTableRow(PeriodRow(day.label, "", listOf(day.healthy, day.count, day.avoided), day.food), false, "תאריך", Modifier.tableSegment(bottom = index == foodDays.lastIndex), isToday = day.label == report.todayLabel)
             }
         }
         val weights = listOf(1.5f, 2.5f, 1f)
