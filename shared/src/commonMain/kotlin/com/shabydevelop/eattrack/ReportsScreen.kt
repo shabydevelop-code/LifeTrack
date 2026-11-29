@@ -78,7 +78,7 @@ fun ReportsScreen(report: EatingReport, error: Boolean, loadPage: suspend (Int?,
                         TableLine(weights, Modifier.padding(vertical = UiSpacing.small).clearAndSetSemantics { contentDescription = "${day.label}: " + (if (entry.minutes == 0L) "ללא פעילות" else entry.kind.label) + ", ${entry.minutes} דקות" }) { i ->
                             when (i) {
                                 0 -> if (j == 0) Text(day.label, style = UiTypography.tableCell)
-                                1 -> Text(if (entry.minutes == 0L) "—" else entry.kind.label, style = UiTypography.tableCell, color = UiColors.aerobic)
+                                1 -> Text(if (entry.minutes == 0L) "—" else entry.kind.label, style = UiTypography.tableCell, color = metricColor(entry.minutes == 0L, UiColors.aerobic))
                                 else -> MetricValue(entry.minutes.toString(), UiColors.aerobic)
                             }
                         }
