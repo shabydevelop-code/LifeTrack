@@ -100,13 +100,13 @@ fun NavigationShell(model: CounterViewModel, route: String, drawer: DrawerState,
                     else menuDestinations.firstOrNull { it.route == route && it.route != "home" }
                 screen?.let { ScreenSubtitle(it) }
                 val loadingState = remember(route) { ScreenLoadingState() }
-                loadingState.messages.values.firstOrNull()?.let { message ->
-                    Box(Modifier.fillMaxWidth().padding(horizontal = UiSpacing.screen, vertical = UiSpacing.small)) {
-                        AppLoadingIndicator(message)
-                    }
-                }
-                Box(Modifier.weight(1f)) {
+                Box(Modifier.weight(1f).fillMaxWidth()) {
                     CompositionLocalProvider(LocalScreenLoading provides loadingState) { destination() }
+                    loadingState.messages.values.firstOrNull()?.let { message ->
+                        Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = UiSpacing.screen)) {
+                            AppLoadingIndicator(message)
+                        }
+                    }
                 }
             }
         }
