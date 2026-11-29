@@ -22,7 +22,6 @@ fun ReportsScreen(report: EatingReport, error: Boolean, loadPage: suspend (Int?,
     var more by remember(period, report) { mutableStateOf(true) }
     var request by remember(period, report) { mutableIntStateOf(0) }
     LaunchedEffect(period, report, request) {
-        if (period == 0) { loading = false; more = false; return@LaunchedEffect }
         loading = true
         failed = false
         try {
@@ -46,14 +45,14 @@ fun ReportsScreen(report: EatingReport, error: Boolean, loadPage: suspend (Int?,
         val foodDays = pages.flatMap { it.days }
         val waterDays = pages.flatMap { it.water.days }
         val activityDays = pages.flatMap { it.activity.days }
-        if (period != 0 && foodDays.isNotEmpty()) {
+        if (foodDays.isNotEmpty()) {
             item { Spacer(Modifier.height(UiSpacing.normal)); SectionHeader("דפוסי אכילה לפי תאריך"); Spacer(Modifier.height(UiSpacing.small)); PeriodTableHeading("תאריך", Modifier.tableSegment(top = true)) }
             itemsIndexed(foodDays, key = { _, day -> "food-" + day.label }) { index, day ->
                 PeriodTableRow(PeriodRow(day.label, "", listOf(day.healthy, day.count, day.avoided), day.food), false, "תאריך", Modifier.tableSegment(bottom = index == foodDays.lastIndex), isToday = day.label == report.todayLabel)
             }
         }
         val weights = listOf(1.5f, 2.5f, 1f)
-        if (period != 0 && waterDays.isNotEmpty()) {
+        if (waterDays.isNotEmpty()) {
             val max = waterDays.maxOf { it.stats.milliliters }.coerceAtLeast(1L)
             item { Spacer(Modifier.height(UiSpacing.normal)); SectionHeader("שתיית מים לפי תאריך", UiColors.water); Spacer(Modifier.height(UiSpacing.small)); Column(Modifier.tableSegment(top = true)) { TableHeading(listOf("תאריך", "כמות השתייה", "מ״ל"), weights) } }
             itemsIndexed(waterDays, key = { _, day -> "water-" + day.label }) { index, day ->
@@ -69,7 +68,7 @@ fun ReportsScreen(report: EatingReport, error: Boolean, loadPage: suspend (Int?,
                 }
             }
         }
-        if (period != 0 && activityDays.isNotEmpty()) {
+        if (activityDays.isNotEmpty()) {
             item { Spacer(Modifier.height(UiSpacing.normal)); SectionHeader("פעילות אירובית לפי תאריך", UiColors.aerobic); Spacer(Modifier.height(UiSpacing.small)); Column(Modifier.tableSegment(top = true)) { TableHeading(listOf("תאריך", "סוג הפעילות", "דקות"), weights) } }
             itemsIndexed(activityDays, key = { _, day -> "activity-" + day.label }) { index, day ->
                 Column(Modifier.tableSegment(bottom = index == activityDays.lastIndex)) {
@@ -86,9 +85,9 @@ fun ReportsScreen(report: EatingReport, error: Boolean, loadPage: suspend (Int?,
                 }
             }
         }
-        if (period != 0 && !loading && !failed && pages.all { it.days.isEmpty() }) item { Text(if (report.totalLabel == "אין דיווחים") "טרם החלה תקופת המעקב" else "אין דיווחים לתקופה זו", style = UiTypography.body) }
+        if (!loading && !failed && pages.all { it.days.isEmpty() }) item { Text(if (report.totalLabel == "אין דיווחים") "טרם החלה תקופת המעקב" else "אין דיווחים לתקופה זו", style = UiTypography.body) }
         if (loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-        if (period != 0 && (failed || (more && !loading))) item { AppTextButton(onClick = { request++ }) { Text(if (failed) "טעינה מחדש" else "טעינת דיווחים נוספים", style = UiTypography.body) } }
+        if ((failed || (more && !loading))) item { AppTextButton(onClick = { request++ }) { Text(if (failed) "טעינה מחדש" else "טעינת דיווחים נוספים", style = UiTypography.body) } }
     }
 }
 
