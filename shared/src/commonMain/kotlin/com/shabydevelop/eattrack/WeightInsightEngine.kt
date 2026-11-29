@@ -1,7 +1,9 @@
 package com.shabydevelop.eattrack
 
 object WeightInsightEngine {
-    fun analyze(entries: List<WeightEntry>, day: (Long) -> String, kg: (Int) -> String): List<PersonalInsight> {
+    fun analyze(entries: List<WeightEntry>, day: (Long) -> String, kg: (Int) -> String): List<PersonalInsight> = analyze(entries, day, ReportPeriod.TOTAL, kg)
+
+    fun analyze(entries: List<WeightEntry>, day: (Long) -> String, period: ReportPeriod, kg: (Int) -> String): List<PersonalInsight> {
         val ordered = entries.sortedWith(compareBy<WeightEntry> { it.timestamp }.thenBy { it.id })
         val daily = ordered.groupBy { day(it.timestamp) }.values.map { it.last() }
         if (daily.isEmpty()) return emptyList()
@@ -9,7 +11,7 @@ object WeightInsightEngine {
         if (daily.size < 2) return result
         val change = daily.last().grams - daily.first().grams
         val label = when { change < 0 -> "ירידה של ${kg(-change)} ק״ג"; change > 0 -> "עלייה של ${kg(change)} ק״ג"; else -> "ללא שינוי" }
-        result.add(PersonalInsight("שינוי מצטבר מתחילת המעקב", "$label בין ${day(daily.first().timestamp)} ל־${day(daily.last().timestamp)}. מבוסס על ${daily.size} ימי מדידה.", kind = InsightKind.WEIGHT))
+        result.add(PersonalInsight(if (period == ReportPeriod.TOTAL) "שינוי מצטבר מתחילת המעקב" else "שינוי במשקל בתקופה", "$label בין ${day(daily.first().timestamp)} ל־${day(daily.last().timestamp)}. מבוסס על ${daily.size} ימי מדידה.", kind = InsightKind.WEIGHT))
         if (daily.size >= 3) {
             val low = daily.minOf { it.grams }
             val high = daily.maxOf { it.grams }

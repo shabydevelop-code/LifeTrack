@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 
 @Composable
 internal fun EatingNavigation(model: CounterViewModel, appearance: AppearanceMode, changeAppearance: (AppearanceMode) -> Unit) {
+    var insightPeriod by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(ReportPeriod.WEEKLY.days) }
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route ?: "home"
@@ -40,7 +41,7 @@ internal fun EatingNavigation(model: CounterViewModel, appearance: AppearanceMod
                 NavHost(navController = nav, startDestination = "home", modifier = Modifier.fillMaxSize()) {
                     composable("home") { CounterScreen(model.report, model.error, model::increment, model::addActivity, model::addWater, model.busy, model::addFood, banner = { HomeBanner(it) }) { nav.navigate("weight") } }
                     composable("reports") { ReportsScreen(model.report, model.error, model::reportPage) }
-                    composable("insights") { InsightsScreen(model, PlatformDateTime::startOfDays, { timestamp -> java.util.Calendar.getInstance().apply { timeInMillis = timestamp }.get(java.util.Calendar.HOUR_OF_DAY) }) { nav.navigate("weightInsights") } }
+                    composable("insights") { InsightsScreen(model, PlatformDateTime::startOfDays, { timestamp -> java.util.Calendar.getInstance().apply { timeInMillis = timestamp }.get(java.util.Calendar.HOUR_OF_DAY) }, insightPeriod, { insightPeriod = it }) { nav.navigate("weightInsights") } }
                     composable("history") { HistoryScreen(model, PlatformDateTime::date, PlatformDateTime::time) { event, dismiss -> EditEventDialog(event, model, PlatformClock, { timestamp, enabled, change -> DateTimeFields(timestamp, enabled, change) }, dismiss) } }
                     composable("about") { AboutScreen(version) {
                         androidx.compose.foundation.Image(
@@ -53,7 +54,7 @@ internal fun EatingNavigation(model: CounterViewModel, appearance: AppearanceMod
                         val authenticator = remember(context) { AuthenticationManager(context as androidx.fragment.app.FragmentActivity) }
                         SettingsScreen(model, appearance, changeAppearance, authenticator)
                     }
-                    composable("weightInsights") { ProtectedArea { AndroidWeightInsightsScreen() } }
+                    composable("weightInsights") { ProtectedArea { AndroidWeightInsightsScreen(insightPeriod) { insightPeriod = it } } }
                     composable("weight") { ProtectedArea { AndroidWeightScreen() } }
                 }
     }
