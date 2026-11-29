@@ -3,6 +3,11 @@ package com.shabydevelop.eattrack
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -38,6 +43,52 @@ internal fun TrendChart(series: TrendSeries) {
             }
         }
         Text("0", style = UiTypography.tableCell)
-        Text("משמאל לימין: מהישן לחדש. נקודות חסרות מציינות שאין נתון.", style = UiTypography.tableCell)
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(series.labels.firstOrNull().orEmpty(), style = UiTypography.tableCell, modifier = Modifier.weight(1f))
+                Text(series.labels.lastOrNull().orEmpty(), style = UiTypography.tableCell, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+            }
+        }
+        if (series.values.any { it == null }) Text("מקטע חסר: אין נתון", style = UiTypography.tableCell)
+    }
+}
+
+
+private fun trendNumber(value: Double): String {
+    val tenths = (value * 10).roundToInt()
+    return if (tenths % 10 == 0) (tenths / 10).toString() else (tenths / 10.0).toString()
+}
+
+@Composable
+internal fun TrendDetails(series: TrendSeries) {
+    val summary = series.summary
+    if (summary == null) { TrendChart(series); return }
+    val direction = when (summary.direction) {
+        TrendDirection.STABLE -> "יציבות"
+        TrendDirection.UP -> "עלייה"
+        TrendDirection.DOWN -> "ירידה"
+        TrendDirection.VARIABLE -> "תנודתיות"
+    }
+    val delta = summary.last-summary.first
+    val changeUnit = if (series.maximum == 100.0) "נקודות אחוז" else series.unit
+    TrendDetailRow("מגמה", direction)
+    TrendDetailRow("שינוי", "${if (delta > 0) "+" else ""}${trendNumber(delta)} $changeUnit")
+    TrendChart(series)
+    HorizontalDivider()
+    TrendDetailRow("תקופת ניתוח", if (summary.daily) "היום" else "${summary.days} ימים שהסתיימו")
+    TrendDetailRow("ערך התחלתי", "${trendNumber(summary.first)} ${series.unit}")
+    TrendDetailRow("ערך סופי", "${trendNumber(summary.last)} ${series.unit}")
+    TrendDetailRow("כיסוי נתונים", "${summary.observed} מתוך ${summary.segments} מקטעים")
+    if (summary.direction == TrendDirection.UP || summary.direction == TrendDirection.DOWN) {
+        TrendDetailRow("עקביות כיוון", "${(summary.agreement*100).roundToInt()}%")
+    }
+    TrendDetailRow("בסיס התצפית", if (summary.broaderCoverage) "כיסוי רחב יותר" else "ראשוני")
+}
+
+@Composable
+private fun TrendDetailRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(UiSpacing.normal), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f), style = UiTypography.tableCell)
+        Text(value, Modifier.weight(1f), style = UiTypography.body, textAlign = androidx.compose.ui.text.style.TextAlign.End)
     }
 }

@@ -3,7 +3,10 @@ package com.shabydevelop.eattrack
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-data class TrendSeries(val values: List<Double?>, val labels: List<String>, val unit: String, val metric: String, val maximum: Double? = null)
+data class TrendSeries(val values: List<Double?>, val labels: List<String>, val unit: String, val metric: String, val maximum: Double? = null, val summary: TrendSummary? = null)
+
+enum class TrendDirection { STABLE, UP, DOWN, VARIABLE }
+data class TrendSummary(val direction: TrendDirection, val first: Double, val last: Double, val days: Int, val daily: Boolean, val observed: Int, val segments: Int, val agreement: Double, val broaderCoverage: Boolean)
 
 internal object TrendInsightEngine {
     private data class Metric(val label: String, val unit: String, val kind: InsightKind, val maximum: Double?, val read: (List<EatingEvent>) -> Double?)
@@ -65,16 +68,13 @@ internal object TrendInsightEngine {
                 val steps = points.zipWithNext { a,b -> b.second-a.second }
                 val agreement = steps.count { if (slope > 0) it >= 0 else it <= 0 }.toDouble()/steps.size
                 val state = when {
-                    range <= threshold -> "יציבות"
-                    abs(fittedChange) >= threshold && agreement >= .67 && abs(last-first) >= threshold && (last-first)*slope > 0 -> if (slope > 0) "מגמת עלייה" else "מגמת ירידה"
-                    else -> "תנודתיות"
+                    range <= threshold -> TrendDirection.STABLE
+                    abs(fittedChange) >= threshold && agreement >= .67 && abs(last-first) >= threshold && (last-first)*slope > 0 -> if (slope > 0) TrendDirection.UP else TrendDirection.DOWN
+                    else -> TrendDirection.VARIABLE
                 }
-                val duration = if (window == 1) "היום" else "$window ימים שהסתיימו"
-                val confidence = if (points.size >= 5 && buckets.sumOf { it.size } >= 20) "תצפית עם כיסוי רחב יותר" else "תצפית ראשונית"
-                val change = (last-first).roundToInt()
                 val displayUnit = if (!daily && metric.maximum == null) "${metric.unit} ליום" else metric.unit
-                val unit = if (metric.maximum != null) "נקודות אחוז" else displayUnit
-                result.add(PersonalInsight("$state — ${metric.label}", "$duration; ${points.size} מתוך $count מקטעים עם נתון מתאים. $confidence. ערך ראשון ${first.roundToInt()} וערך אחרון ${last.roundToInt()} $displayUnit. מקטע ללא דיווח מתאים אינו אפס.", "${if(change>0) "+" else ""}$change $unit", metric.kind, trend = TrendSeries(values, labels, displayUnit, metric.label, metric.maximum)))
+                val summary = TrendSummary(state, first, last, window, daily, points.size, count, agreement, points.size >= 5 && buckets.sumOf { it.size } >= 20)
+                result.add(PersonalInsight(metric.label, "", kind = metric.kind, trend = TrendSeries(values, labels, displayUnit, metric.label, metric.maximum, summary)))
             }
         }
         return result
