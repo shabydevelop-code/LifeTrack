@@ -59,3 +59,15 @@ $p = "$env:TEMP\LifeTrack.apk"; Invoke-WebRequest -Uri "https://github.com/shaby
 ```
 
 Development rules: [AGENTS.md](AGENTS.md).
+
+## External database load test
+
+Requires Python 3 and a single connected Wireless ADB device. Run from repository root. START creates a verified original backup in the user home directory, adds synthetic records to a copy and installs that copy. RESTORE reinstalls the verified original. Do not enter real reports during testing; all test-session changes are discarded. Nonempty SQLite journal/WAL blocks START. Keep the backup private and retain it until restoration is verified. After successful RESTORE, move the backup directory outside the repository before another START.
+
+```powershell
+python scripts/load_test.py START --count 10000 --days 365
+```
+
+```powershell
+python scripts/load_test.py RESTORE
+```
