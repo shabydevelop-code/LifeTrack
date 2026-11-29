@@ -124,11 +124,6 @@ internal fun TrendDetails(series: TrendSeries) {
         TrendDetailRow("משקל התחלתי", "${trendNumber(summary.first)} ק״ג")
         TrendDetailRow("משקל אחרון", "${trendNumber(summary.last)} ק״ג")
         TrendDetailRow("שינוי במשקל", "${if (delta > 0) "+" else ""}${trendNumber(delta)} ק״ג")
-        when (summary.direction) {
-            TrendDirection.UP -> Text("מגמת עלייה במשקל", style = UiTypography.body)
-            TrendDirection.DOWN -> Text("מגמת ירידה במשקל", style = UiTypography.body)
-            else -> Unit
-        }
         return
     }
     val direction = when (summary.direction) {
