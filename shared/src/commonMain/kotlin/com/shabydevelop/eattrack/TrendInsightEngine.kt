@@ -105,14 +105,15 @@ internal object TrendInsightEngine {
                 totals
             }
             val labels = values.indices.map { i -> if (daily) "דיווח ${i+1}" else if (calendar.isNotEmpty()) calendar[i].label else "ימים ${i*width+1}–${minOf(span,(i+1)*width)}" }
+            val bars = daily || metric.kind == InsightKind.GENERAL || values.size < 2
             val bucket = when {
                 daily -> "כל עמודה: דיווח"
                 calendar.isNotEmpty() -> "כל עמודה: חודש (החודש הנוכחי חלקי)"
                 width == 1 -> "כל עמודה: יום"
                 else -> "כל עמודה: עד $width ימים"
             }
-            PersonalInsight(metric.label, bucket, value = "${reports.sumOf(metric.amount).roundToInt()} ${metric.unit}", kind = metric.kind,
-                trend = TrendSeries(values, labels, metric.unit, metric.label, bars = true, insight = describeReports(reports, metric, daily, span, startOfDays, now, hour)))
+            PersonalInsight(metric.label, if (bars) bucket else bucket.replace("כל עמודה", "כל ערך"), value = "${reports.sumOf(metric.amount).roundToInt()} ${metric.unit}", kind = metric.kind,
+                trend = TrendSeries(values, labels, metric.unit, metric.label, bars = bars, insight = describeReports(reports, metric, daily, span, startOfDays, now, hour)))
         }
     }
 }
