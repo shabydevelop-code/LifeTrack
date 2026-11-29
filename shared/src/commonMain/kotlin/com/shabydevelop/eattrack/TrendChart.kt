@@ -54,6 +54,7 @@ internal fun TrendChart(series: TrendSeries) {
     val min = floor(rawMin / step) * step
     val max = ceil(rawMax / step) * step
     val tickCount = ((max - min) / step).roundToInt()
+    val selectionOutline = MaterialTheme.colorScheme.onSurface
     val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .14f)
     val description = series.labels.zip(series.values).joinToString("; ") { (label,value) -> "$label: ${value?.let { trendNumber(it) } ?: "אין נתון"} ${series.unit}" }
     var selected by remember(series) { mutableStateOf<Int?>(null) }
@@ -67,7 +68,7 @@ internal fun TrendChart(series: TrendSeries) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Canvas(Modifier.weight(1f).height(120.dp).pointerInput(series) {
             detectTapGestures { tap ->
-                val inset = 5.dp.toPx()
+                val inset = 11.dp.toPx()
                 val w = (size.width - 2 * inset).coerceAtLeast(1f)
                 val h = (size.height - 2 * inset).coerceAtLeast(1f)
                 val hit = series.values.indices.filter { i ->
@@ -96,7 +97,7 @@ internal fun TrendChart(series: TrendSeries) {
                 }
             }
         }.semantics { contentDescription = description }) {
-            val inset = 5.dp.toPx()
+            val inset = 11.dp.toPx()
             val w = (size.width - 2*inset).coerceAtLeast(1f)
             val h = (size.height - 2*inset).coerceAtLeast(1f)
             fun point(i: Int, v: Double): Offset {
@@ -113,10 +114,10 @@ internal fun TrendChart(series: TrendSeries) {
                 series.values.forEachIndexed { i, value ->
                     val v = value ?: return@forEachIndexed
                     val barHeight = (h * (v / max).toFloat()).coerceAtLeast(1.dp.toPx())
-                    drawRect(if (v == 0.0) Color.Gray else color,
+                    drawRect((if (v == 0.0) Color.Gray else color).let { if (selected != null && selected != i) it.copy(alpha = .35f) else it },
                         topLeft = Offset(inset + w - (i + .5f)*slot - barWidth/2, inset+h-barHeight),
                         size = Size(barWidth, barHeight))
-                    if (selected == i) drawRect(color, topLeft = Offset(inset + w - (i + .5f)*slot - barWidth/2, inset+h-barHeight), size = Size(barWidth, barHeight), style = Stroke(2.dp.toPx()))
+                    if (selected == i) drawRect(selectionOutline, topLeft = Offset(inset + w - (i + .5f)*slot - barWidth/2, inset+h-barHeight), size = Size(barWidth, barHeight), style = Stroke(2.5.dp.toPx()))
                 }
                 return@Canvas
             }
@@ -139,7 +140,12 @@ internal fun TrendChart(series: TrendSeries) {
             drawPath(path, color, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
             series.values.forEachIndexed { i, v ->
                 if (v != null && (series.weight || v > 0.0)) {
-                    drawCircle(color, radius = if (selected == i) 5.dp.toPx() else 3.dp.toPx(), center = point(i, v))
+                    val center = point(i, v)
+                    if (selected == i) {
+                        drawCircle(color.copy(alpha = .20f), radius = 10.dp.toPx(), center = center)
+                        drawCircle(color, radius = 7.dp.toPx(), center = center)
+                        drawCircle(selectionOutline, radius = 7.dp.toPx(), center = center, style = Stroke(2.dp.toPx()))
+                    } else drawCircle(color, radius = 3.dp.toPx(), center = center)
                 }
             }
         }
