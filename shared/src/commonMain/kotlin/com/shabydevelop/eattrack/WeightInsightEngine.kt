@@ -23,7 +23,7 @@ object WeightInsightEngine {
             period != ReportPeriod.TOTAL || elapsed < 31 -> daily.map { listOf(it) }
             elapsed < 90 -> ordered.groupBy { (it.timestamp - firstTime) / (7L * 86400000L) }.values.toList()
             else -> {
-                val boundaries = calendarInsightBuckets(firstTime, PlatformClock.nowMillis()).map { it.start }
+                val boundaries = calendarInsightBuckets(firstTime, ordered.last().timestamp).map { it.start }
                 ordered.groupBy { entry ->
                     val index = boundaries.binarySearch(entry.timestamp)
                     if (index >= 0) index else -index - 2
