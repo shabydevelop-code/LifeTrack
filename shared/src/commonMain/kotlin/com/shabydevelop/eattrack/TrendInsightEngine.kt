@@ -98,11 +98,11 @@ internal object TrendInsightEngine {
             val reports = selected.filter(metric.matches)
             if (reports.isEmpty()) return@mapNotNull null
             val values = if (daily) reports.map(metric.amount) else {
-                val totals = MutableList(boundaries.size) { 0.0 }
+                val totals = MutableList<Double?>(boundaries.size) { null }
                 for (event in reports) {
                     val found = boundaries.binarySearch(event.timestamp)
                     val index = if (found >= 0) found else -found-2
-                    if (index in totals.indices) totals[index] += metric.amount(event)
+                    if (index in totals.indices) totals[index] = (totals[index] ?: 0.0) + metric.amount(event)
                 }
                 totals
             }
