@@ -58,15 +58,20 @@ object UiShapes {
     val habitAction = RoundedCornerShape(14.dp)
 }
 
+enum class AppearanceMode(val label: String) {
+    LIGHT("מצב בהיר"), DARK("מצב כהה"), SYSTEM("בהתאם להגדרות המכשיר")
+}
+
 object UiColors {
-    val primary = Color(0xFF1E4064)
+    internal val dark = androidx.compose.runtime.mutableStateOf(false)
+    val primary: Color get() = if (dark.value) Color(0xFFB5D5F8) else Color(0xFF1E4064)
     val appHeader = Color(0xFF00796B)
-    val screenTitleBackground = Color(0xFFE8EFF5)
-    val healthy = Color(0xFF166534)
-    val unhealthy = Color(0xFFB91C1C)
-    val water = Color(0xFF0E7490)
-    val aerobic = Color(0xFF7C3AED)
-    val avoided = Color(0xFF1D4ED8)
+    val screenTitleBackground: Color get() = if (dark.value) Color(0xFF263746) else Color(0xFFE8EFF5)
+    val healthy: Color get() = if (dark.value) Color(0xFF86EFAC) else Color(0xFF166534)
+    val unhealthy: Color get() = if (dark.value) Color(0xFFFCA5A5) else Color(0xFFB91C1C)
+    val water: Color get() = if (dark.value) Color(0xFF67E8F9) else Color(0xFF0E7490)
+    val aerobic: Color get() = if (dark.value) Color(0xFFD8B4FE) else Color(0xFF7C3AED)
+    val avoided: Color get() = if (dark.value) Color(0xFF93C5FD) else Color(0xFF1D4ED8)
 }
 
 @Composable
@@ -98,8 +103,10 @@ object UiTypography {
 }
 
 @Composable
-fun EatTrackTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = lightColorScheme(primary = UiColors.primary), typography = UiTypography.material, content = content)
+fun EatTrackTheme(dark: Boolean = false, content: @Composable () -> Unit) {
+    androidx.compose.runtime.SideEffect { UiColors.dark.value = dark }
+    MaterialTheme(colorScheme = if (dark) darkColorScheme(primary = Color(0xFFB5D5F8))
+        else lightColorScheme(primary = Color(0xFF1E4064)), typography = UiTypography.material, content = content)
 }
 
 // Generic paired controls (including non-button controls such as history filters).

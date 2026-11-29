@@ -21,7 +21,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 val reportLabels = listOf("בריאה", "לא בריאה", "ויתור")
-val reportColors = listOf(UiColors.healthy, UiColors.unhealthy, UiColors.avoided)
+val reportColors get() = listOf(UiColors.healthy, UiColors.unhealthy, UiColors.avoided)
 @Composable
 fun TableLine(weights: List<Float>, modifier: Modifier = Modifier, cell: @Composable (Int) -> Unit) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

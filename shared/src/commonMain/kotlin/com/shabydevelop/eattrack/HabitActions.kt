@@ -54,9 +54,9 @@ private fun HabitAction(action: HabitActionSpec, modifier: Modifier) {
         shape = UiShapes.habitAction,
         border = BorderStroke(1.dp, if (action.enabled) color else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)),
         colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = lerp(Color.White, color, 0.06f),
+            containerColor = lerp(MaterialTheme.colorScheme.surface, color, 0.06f),
             contentColor = color,
-            disabledContainerColor = Color.White
+            disabledContainerColor = MaterialTheme.colorScheme.surface
         ),
         contentPadding = PaddingValues(horizontal = UiSpacing.compact, vertical = UiSpacing.compact)
     ) {

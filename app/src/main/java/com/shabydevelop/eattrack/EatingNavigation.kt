@@ -19,7 +19,7 @@ import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.LocalContext
 
 @Composable
-internal fun EatingNavigation(model: CounterViewModel) {
+internal fun EatingNavigation(model: CounterViewModel, appearance: AppearanceMode, changeAppearance: (AppearanceMode) -> Unit) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route ?: "home"
@@ -49,7 +49,10 @@ internal fun EatingNavigation(model: CounterViewModel) {
                             modifier = Modifier.size(UiSpacing.aboutLogo)
                         )
                     } }
-                    composable("settings") { ProtectedArea { SettingsScreen(model) } }
+                    composable("settings") {
+                        val authenticator = remember(context) { AuthenticationManager(context as androidx.fragment.app.FragmentActivity) }
+                        SettingsScreen(model, appearance, changeAppearance, authenticator)
+                    }
                     composable("weightInsights") { ProtectedArea { AndroidWeightInsightsScreen() } }
                     composable("weight") { ProtectedArea { AndroidWeightScreen() } }
                 }

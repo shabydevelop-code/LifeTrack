@@ -39,11 +39,23 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
         )
         setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                EatTrackTheme {
+                val prefs = remember { getSharedPreferences("appearance", MODE_PRIVATE) }
+                var appearance by remember { mutableStateOf(AppearanceMode.entries.firstOrNull { it.name == prefs.getString("mode", null) } ?: AppearanceMode.SYSTEM) }
+                val dark = when (appearance) {
+                    AppearanceMode.LIGHT -> false
+                    AppearanceMode.DARK -> true
+                    AppearanceMode.SYSTEM -> androidx.compose.foundation.isSystemInDarkTheme()
+                }
+                SideEffect {
+                    enableEdgeToEdge(statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+                        navigationBarStyle = if (dark) androidx.activity.SystemBarStyle.dark(android.graphics.Color.BLACK)
+                        else androidx.activity.SystemBarStyle.light(android.graphics.Color.WHITE, android.graphics.Color.WHITE))
+                }
+                EatTrackTheme(dark) {
                     val model: CounterViewModel = viewModel(factory = androidx.lifecycle.viewmodel.viewModelFactory {
                         initializer { CounterViewModel(SafeEatingDataSource(EatingRepository(application)), PlatformClock, kotlinx.coroutines.Dispatchers.IO) }
                     })
-                    EatingNavigation(model)
+                    EatingNavigation(model, appearance) { mode -> appearance = mode; prefs.edit().putString("mode", mode.name).apply() }
                 }
             }
         }

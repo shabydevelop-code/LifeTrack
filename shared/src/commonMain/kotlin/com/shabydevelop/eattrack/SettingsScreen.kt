@@ -1,6 +1,9 @@
 package com.shabydevelop.eattrack
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.Alignment
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -10,11 +13,36 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.semantics.*
 
 @Composable
-fun SettingsScreen(model: CounterViewModel) {
+fun SettingsScreen(model: CounterViewModel, appearance: AppearanceMode, changeAppearance: (AppearanceMode) -> Unit, authenticator: IdentityAuthenticator) {
     var confirm by remember { mutableStateOf(false) }
+    var pending by remember { mutableStateOf(false) }
+    var active by remember { mutableStateOf(true) }
+    var request by remember { mutableStateOf<AuthenticationRequest?>(null) }
+    DisposableEffect(authenticator) {
+        active = true
+        onDispose { active = false; request?.cancel() }
+    }
     Column(Modifier.fillMaxSize().visibleVerticalScroll(rememberScrollState()).padding(UiSpacing.screen), verticalArrangement = Arrangement.spacedBy(UiSpacing.normal)) {
-        AppOutlinedButton(color = UiColors.unhealthy, onClick = { confirm = true }, enabled = !model.busy && model.count > 0,
-            modifier = Modifier.fillMaxWidth().heightIn(min = UiSpacing.touch)) { Text("מחיקת היסטוריית דיווחים") }
+        SectionHeader("מראה המערכת")
+        Column(Modifier.selectableGroup()) {
+            AppearanceMode.entries.forEach { mode ->
+                Row(Modifier.fillMaxWidth().heightIn(min = UiSpacing.touch)
+                    .selectable(selected = appearance == mode, role = Role.RadioButton, onClick = { changeAppearance(mode) }),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(selected = appearance == mode, onClick = null)
+                    Spacer(Modifier.width(UiSpacing.normal))
+                    Text(mode.label, style = UiTypography.body)
+                }
+            }
+        }
+        HorizontalDivider()
+        AppOutlinedButton(color = UiColors.unhealthy, onClick = {
+            pending = true
+            request = authenticator.authenticate { success ->
+                if (active) { pending = false; confirm = success }
+            }
+        }, enabled = !pending && !model.busy && model.count > 0,
+            modifier = Modifier.fillMaxWidth().heightIn(min = UiSpacing.touch)) { PrivacyIcon(LocalContentColor.current); Spacer(Modifier.width(UiSpacing.small)); Text("מחיקת היסטוריית דיווחים", style = UiTypography.primaryAction) }
         if (model.error) Text("לא ניתן לעדכן את הנתונים", color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     }
     if (confirm) AlertDialog(onDismissRequest = { confirm = false },

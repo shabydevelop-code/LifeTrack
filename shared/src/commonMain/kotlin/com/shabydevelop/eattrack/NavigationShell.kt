@@ -60,7 +60,7 @@ fun NavigationShell(model: CounterViewModel, route: String, drawer: DrawerState,
     ModalNavigationDrawer(
         modifier = Modifier.fillMaxSize().background(UiColors.appHeader)
             .windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets.statusBars).union(WindowInsets.displayCutout).only(WindowInsetsSides.Top))
-            .background(Color.White)
+            .background(MaterialTheme.colorScheme.surface)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
         drawerState = drawer,
         drawerContent = {
@@ -81,7 +81,7 @@ fun NavigationShell(model: CounterViewModel, route: String, drawer: DrawerState,
         }
     ) {
         Box(Modifier.fillMaxSize()) {
-        Surface(color = Color.White, modifier = Modifier.fillMaxSize()) {
+        Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
                 AppHeader(
                     title = "LifeTrack",
@@ -107,7 +107,7 @@ private val menuDestinations = listOf(
                     MenuDestination("insights", "תובנות אישיות", HabitSymbol.INSIGHTS),
                     MenuDestination("history", "היסטוריית דיווחים", HabitSymbol.HISTORY),
                     MenuDestination("weight", "מעקב משקל", HabitSymbol.WEIGHT, true),
-                    MenuDestination("settings", "הגדרות", HabitSymbol.SETTINGS, true),
+                    MenuDestination("settings", "הגדרות", HabitSymbol.SETTINGS),
                     MenuDestination("about", "אודות", HabitSymbol.INFO)
                 )
 
