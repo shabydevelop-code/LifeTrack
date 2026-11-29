@@ -10,10 +10,25 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.*
 
 @Composable
-fun ReportsScreen(report: EatingReport, error: Boolean) {
+fun ReportsScreen(report: EatingReport, error: Boolean, loadPage: suspend (Int?, Int) -> EatingReport) {
     var period by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(1) }
     val labels = listOf("יומי", "שבועי", "חודשי", "מצטבר")
-    val limit = listOf(1, 7, 30, Int.MAX_VALUE)[period]
+    val limit = listOf<Int?>(1, 7, 30, null)[period]
+    var pages by remember(period, report) { mutableStateOf(emptyList<EatingReport>()) }
+    var loading by remember(period, report) { mutableStateOf(true) }
+    var failed by remember(period, report) { mutableStateOf(false) }
+    var more by remember(period, report) { mutableStateOf(true) }
+    var request by remember(period, report) { mutableIntStateOf(0) }
+    LaunchedEffect(period, report, request) {
+        loading = true
+        failed = false
+        try {
+            val page = loadPage(limit, pages.sumOf { it.days.size })
+            pages = pages + page
+            more = page.days.size == 30 && limit == null
+        } catch (e: RepositoryFailure) { failed = true }
+        finally { loading = false }
+    }
     val scrollState = androidx.compose.foundation.lazy.rememberLazyListState()
     LazyColumn(Modifier.fillMaxSize().lazyScrollIndicator(scrollState), state = scrollState, contentPadding = PaddingValues(UiSpacing.medium),
         verticalArrangement = Arrangement.spacedBy(UiSpacing.normal)) {
@@ -34,11 +49,13 @@ fun ReportsScreen(report: EatingReport, error: Boolean) {
         }
         item { SectionHeader("סיכום דפוסי אכילה") }
         item { PeriodTable(report.periodRows(true).let { rows -> listOf(rows[period].copy(label = labels[period])) }, false) }
-        item { EatingChart(report.days.take(limit)) }
+        pages.forEach { page -> item { EatingChart(page.days) } }
         item { WaterSummary(report.water, period) }
-        item { WaterChart(report.water.days.take(limit)) }
+        pages.forEach { page -> item { WaterChart(page.water.days) } }
         item { ActivitySummary(report.activity, period) }
-        item { ActivityChart(report.activity.days.take(limit)) }
+        pages.forEach { page -> item { ActivityChart(page.activity.days) } }
+        if (loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+        if (failed || (more && !loading)) item { AppTextButton(onClick = { request++ }) { Text(if (failed) "טעינה מחדש" else "טעינת דיווחים נוספים", style = UiTypography.body) } }
     }
 }
 

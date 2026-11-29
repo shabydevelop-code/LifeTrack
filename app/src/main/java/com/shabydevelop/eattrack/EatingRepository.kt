@@ -67,10 +67,12 @@ class EatingRepository(context: Context) : EatingDataSource {
         db.writableDatabase.delete("unhealthy_eating_events", null, null)
     }
 
-    override fun report(): EatingReport = buildEatingReport(
+    override fun report(): EatingReport = reportPage(0, 0)
+
+    override fun reportPage(days: Int?, offset: Int): EatingReport = buildEatingReport(
         PlatformReportCalendar.snapshot(db.readableDatabase.rawQuery("SELECT MIN(created_at) FROM unhealthy_eating_events", null).use {
             if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else null
-        }), countRange = ::countRange, count = ::count,
+        }, days, offset), countRange = ::countRange, count = ::count,
         first = db.readableDatabase.rawQuery("SELECT MIN(created_at) FROM unhealthy_eating_events WHERE event_type IN ('HEALTHY','UNHEALTHY','AVOIDED')", null).use {
             if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else null
         }, formatDate = PlatformDateTime::date, activityStats = ::activityStats, waterStats = ::waterStats, foodStats = ::foodStats, activityDurations = ::activityDurations

@@ -39,7 +39,7 @@ internal fun EatingNavigation(model: CounterViewModel, appearance: AppearanceMod
         }) {
                 NavHost(navController = nav, startDestination = "home", modifier = Modifier.fillMaxSize()) {
                     composable("home") { CounterScreen(model.report, model.error, model::increment, model::addActivity, model::addWater, model.busy, model::addFood, banner = { HomeBanner(it) }) { nav.navigate("weight") } }
-                    composable("reports") { ReportsScreen(model.report, model.error) }
+                    composable("reports") { ReportsScreen(model.report, model.error, model::reportPage) }
                     composable("insights") { InsightsScreen(model, PlatformDateTime::startOfDays, { timestamp -> java.util.Calendar.getInstance().apply { timeInMillis = timestamp }.get(java.util.Calendar.HOUR_OF_DAY) }) { nav.navigate("weightInsights") } }
                     composable("history") { HistoryScreen(model, PlatformDateTime::date, PlatformDateTime::time) { event, dismiss -> EditEventDialog(event, model, PlatformClock, { timestamp, enabled, change -> DateTimeFields(timestamp, enabled, change) }, dismiss) } }
                     composable("about") { AboutScreen(version) {
