@@ -27,7 +27,7 @@ fun ReportsScreen(report: EatingReport, error: Boolean, loadPage: suspend (Int?,
         try {
             val page = loadPage(limit, pages.sumOf { it.days.size })
             pages = pages + page
-            more = page.days.size == 30 && limit == null
+            more = selectedPeriod != ReportPeriod.DAILY && page.days.size == selectedPeriod.pageDays && loadPage(limit, pages.sumOf { it.days.size }).days.isNotEmpty()
         } catch (e: RepositoryFailure) { failed = true }
         finally { loading = false }
     }
@@ -87,7 +87,7 @@ fun ReportsScreen(report: EatingReport, error: Boolean, loadPage: suspend (Int?,
         }
         if (!loading && !failed && pages.all { it.days.isEmpty() }) item { Text(if (report.totalLabel == "אין דיווחים") "טרם החלה תקופת המעקב" else "אין דיווחים לתקופה זו", style = UiTypography.body) }
         if (loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-        if ((failed || (more && !loading))) item { AppTextButton(onClick = { request++ }) { Text(if (failed) "טעינה מחדש" else "טעינת דיווחים נוספים", style = UiTypography.body) } }
+        if ((failed || (more && !loading))) item { AppTextButton(onClick = { request++ }) { Text(if (failed) "טעינה מחדש" else selectedPeriod.moreLabel, style = UiTypography.body) } }
     }
 }
 

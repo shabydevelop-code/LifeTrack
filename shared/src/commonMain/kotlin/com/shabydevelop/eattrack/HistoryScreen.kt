@@ -30,7 +30,8 @@ fun HistoryScreen(model: CounterViewModel, formatDate: (Long) -> String, formatT
     var retry by remember { mutableIntStateOf(0) }
     var pendingEdit by remember { mutableStateOf<EatingEvent?>(null) }
     var loadedSequence by remember { mutableLongStateOf(model.successSequence) }
-    val days = ReportPeriod.fromDays(period).dayLimit
+    val selectedPeriod = ReportPeriod.fromDays(period)
+    val days = selectedPeriod.pageDays * pageCount
     val eventType = when (type) { 3 -> EventType.AVOIDED; 4 -> EventType.AEROBIC; 5 -> EventType.WATER; else -> null }
     LaunchedEffect(period, type, model.successSequence, pageCount, retry) {
         if (loadedSequence != model.successSequence) {
@@ -40,15 +41,22 @@ fun HistoryScreen(model: CounterViewModel, formatDate: (Long) -> String, formatT
         loading = true
         error = false
         try {
-            val before = if (pageCount == 1) null else rows.lastOrNull()
-            val page = when (type) {
-                1 -> model.foodHistoryPage(days, FoodKind.MEAL, before)
-                2 -> model.foodHistoryPage(days, FoodKind.SNACK, before)
-                6 -> model.foodHistoryPage(days, null, before)
-                else -> model.historyPage(days, eventType, before)
+            suspend fun fetch(limit: Int?, before: EatingEvent?): HistoryPage = when (type) {
+                1 -> model.foodHistoryPage(limit, FoodKind.MEAL, before)
+                2 -> model.foodHistoryPage(limit, FoodKind.SNACK, before)
+                6 -> model.foodHistoryPage(limit, null, before)
+                else -> model.historyPage(limit, eventType, before)
             }
-            rows = if (pageCount == 1) page.events else rows + page.events
-            more = page.hasMore
+            val collected = if (pageCount == 1) mutableListOf() else rows.toMutableList()
+            var cursor = collected.lastOrNull()
+            do {
+                val page = fetch(days, cursor)
+                collected.addAll(page.events)
+                cursor = page.events.lastOrNull() ?: cursor
+            } while (page.hasMore)
+            val hasOlder = selectedPeriod != ReportPeriod.DAILY && fetch(null, cursor).events.isNotEmpty()
+            rows = collected
+            more = hasOlder
         } catch (e: RepositoryFailure) { error = true }
         finally { loading = false }
     }
@@ -114,7 +122,7 @@ fun HistoryScreen(model: CounterViewModel, formatDate: (Long) -> String, formatT
             if (loading) item { Text("טוען דיווחים", Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
             if (error) item { Text("לא ניתן לטעון דיווחים", Modifier.semantics { liveRegion = LiveRegionMode.Polite }); AppOutlinedButton(onClick = { retry++ }) { Text("נסה שוב") } }
             if (!loading && !error && rows.isEmpty()) item { Text("אין דיווחים בתקופה שנבחרה") }
-            if (more && !loading && !error) item { AppOutlinedButton(onClick = { loading = true; pageCount++ }, modifier = Modifier.fillMaxWidth().heightIn(min = UiSpacing.touch)) { Text("טעינת דיווחים נוספים") } }
+            if (more && !loading && !error) item { AppOutlinedButton(onClick = { loading = true; pageCount++ }, modifier = Modifier.fillMaxWidth().heightIn(min = UiSpacing.touch)) { Text(selectedPeriod.moreLabel) } }
     }
     pendingEdit?.let { event -> editDialog(event) { pendingEdit = null } }
 }

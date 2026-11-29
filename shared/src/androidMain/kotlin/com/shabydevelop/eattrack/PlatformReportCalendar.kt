@@ -30,8 +30,9 @@ object PlatformReportCalendar {
             format.format(month.time)+" – "+format.format(today.time),
             buildList {
                 var start = shifted(today, -offset)
-                val earliest = if (days == null) trackingStart?.timeInMillis else boundedStart(days).timeInMillis
-                while (days != 0 && trackingStart != null && earliest != null && size < 30 && start.timeInMillis >= earliest) {
+                val earliest = if (days == 1) today.timeInMillis else trackingStart?.timeInMillis
+                val pageSize = (days ?: 30).coerceIn(0, 30)
+                while (days != 0 && trackingStart != null && earliest != null && size < pageSize && start.timeInMillis >= earliest) {
                     add(ReportDay(start.timeInMillis, shifted(start,1).timeInMillis, short.format(start.time)))
                     start = shifted(start,-1)
                 }

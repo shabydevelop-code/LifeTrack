@@ -20,6 +20,7 @@ fun WeightScreen(clock: AppClock, load: suspend (Int, WeightEntry?, (WeightDataS
     val scope = rememberCoroutineScope()
     var entries by remember { mutableStateOf<List<WeightEntry>>(emptyList()) }
     var period by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(ReportPeriod.WEEKLY.days) }
+    var pageCount by remember { mutableIntStateOf(1) }
     var summary by remember { mutableStateOf<WeightSummary?>(null) }
     var more by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(true) }
@@ -33,12 +34,23 @@ fun WeightScreen(clock: AppClock, load: suspend (Int, WeightEntry?, (WeightDataS
         busy = true
         scope.launch {
             try {
-                val cursor = if (append) entries.lastOrNull() else null
-                val selectedPeriod = period
-                val (page, totals) = load(selectedPeriod, cursor, action)
-                entries = if (append) entries + page.entries else page.entries
+                val selectedPeriod = ReportPeriod.fromDays(period)
+                val targetCount = if (append) pageCount + 1 else 1
+                val limit = selectedPeriod.pageDays * targetCount
+                val collected = if (append) entries.toMutableList() else mutableListOf()
+                var cursor = collected.lastOrNull()
+                var (page, totals) = load(limit, cursor, action)
+                while (true) {
+                    collected.addAll(page.entries)
+                    cursor = page.entries.lastOrNull() ?: cursor
+                    if (!page.hasMore) break
+                    page = load(limit, cursor) {}.first
+                }
+                val hasOlder = selectedPeriod != ReportPeriod.DAILY && load(0, cursor) {}.first.entries.isNotEmpty()
+                entries = collected
                 summary = totals
-                more = page.hasMore
+                pageCount = targetCount
+                more = hasOlder
                 error = false
                 if (message != null) feedback(message, null)
                 completed?.invoke()
@@ -99,7 +111,7 @@ fun WeightScreen(clock: AppClock, load: suspend (Int, WeightEntry?, (WeightDataS
         }
         if (more && !busy && !error) item {
             Spacer(Modifier.height(UiSpacing.normal))
-            AppOutlinedButton(onClick = { refresh(append = true) }, modifier = Modifier.fillMaxWidth()) { Text("טעינת שקילות נוספות") }
+            AppOutlinedButton(onClick = { refresh(append = true) }, modifier = Modifier.fillMaxWidth()) { Text(ReportPeriod.fromDays(period).moreLabel) }
         }
         if (error && !busy) item {
             AppOutlinedButton(onClick = { refresh() }, modifier = Modifier.fillMaxWidth()) { Text("נסה שוב") }
