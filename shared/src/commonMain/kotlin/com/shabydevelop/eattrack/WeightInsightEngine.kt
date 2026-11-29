@@ -32,6 +32,13 @@ object WeightInsightEngine {
         }
         val chartValues = chartGroups.map { group -> group.map { it.grams / 1000.0 }.average() }
         val chartPositions = chartGroups.map { group -> group.map { (it.timestamp-firstTime)/86400000.0 }.average() }
-        return listOf(PersonalInsight("מגמת משקל", "", kind = InsightKind.WEIGHT, trend = TrendSeries(chartValues, chartGroups.map { day(it.first().timestamp) }, "ק״ג", "משקל", maximum, summary, chartPositions, minimum, true)))
+        val insight = if (daily.size < 5 || elapsed < 7) null else when (direction) {
+            TrendDirection.UP -> "השקילות מצביעות על מגמת עלייה במשקל לאורך התקופה."
+            TrendDirection.DOWN -> "השקילות מצביעות על מגמת ירידה במשקל לאורך התקופה."
+            TrendDirection.STABLE -> "המשקל נשאר בטווח יציב יחסית לאורך התקופה."
+            TrendDirection.VARIABLE -> "נרשמו תנודות במשקל ללא מגמת שינוי עקבית."
+            else -> null
+        }
+        return listOf(PersonalInsight("מגמת משקל", "", kind = InsightKind.WEIGHT, trend = TrendSeries(chartValues, chartGroups.map { day(it.first().timestamp) }, "ק״ג", "משקל", maximum, summary, chartPositions, minimum, true, insight = insight)))
     }
 }
