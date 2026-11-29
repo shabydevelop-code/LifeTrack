@@ -6,6 +6,7 @@ import android.content.ContentValues
 internal class WeightRepository(context: Context) : AutoCloseable, WeightDataSource {
     private val db = EatingDatabase(context.applicationContext)
     override fun page(days: Int, after: WeightEntry?): WeightPage {
+        db.archiveExpired()
         val clauses = mutableListOf<String>()
         val args = mutableListOf<String>()
         if (days > 0) {
@@ -21,6 +22,7 @@ internal class WeightRepository(context: Context) : AutoCloseable, WeightDataSou
         return WeightPage(rows.take(30), rows.size > 30)
     }
     override fun summary(): WeightSummary? {
+        db.archiveExpired()
         val latest = query(null, null, "created_at DESC, id DESC", "1").firstOrNull() ?: return null
         val first = db.readableDatabase.rawQuery("SELECT grams FROM (SELECT id, created_at, grams FROM weight_entries UNION ALL SELECT id, created_at, grams FROM weight_entries_archive) ORDER BY created_at ASC, id ASC LIMIT 1", null).use { it.moveToFirst(); it.getInt(0) }
         return WeightSummary(latest.grams, latest.grams - first)
