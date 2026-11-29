@@ -28,7 +28,7 @@ internal fun TrendChart(series: TrendSeries) {
         "שתיית מים" -> UiColors.water
         "דיווחי ויתור" -> UiColors.avoided
         "משקל" -> UiColors.primary
-        "נשנושים לא בריאים" -> UiColors.healthy.copy(red = .8f, green = .2f, blue = .2f)
+        "נשנושים לא בריאים" -> UiColors.unhealthy
         else -> UiColors.healthy
     }
     val min = series.minimum
