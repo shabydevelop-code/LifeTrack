@@ -69,7 +69,21 @@ internal fun TrendChart(series: TrendSeries) {
             detectTapGestures { tap ->
                 val inset = 5.dp.toPx()
                 val w = (size.width - 2 * inset).coerceAtLeast(1f)
-                selected = series.values.indices.filter { series.values[it] != null }.minByOrNull { abs(tap.x - (inset + w * (1 - fraction(it).toFloat()))) }
+                val h = (size.height - 2 * inset).coerceAtLeast(1f)
+                val hit = series.values.indices.filter { i ->
+                    val v = series.values[i] ?: return@filter false
+                    val x = inset + w * (1 - fraction(i).toFloat())
+                    if (series.bars) {
+                        val halfWidth = w / series.values.size.coerceAtLeast(1) * .325f
+                        val height = (h * (v / max).toFloat()).coerceAtLeast(1.dp.toPx())
+                        abs(tap.x - x) <= halfWidth && tap.y >= inset + h - height && tap.y <= inset + h
+                    } else {
+                        val y = inset + h * (1 - (v-min)/(max-min)).toFloat()
+                        (series.weight || v > 0.0) && (tap - Offset(x,y)).getDistance() <= 12.dp.toPx()
+                    }
+                }.minByOrNull { abs(tap.x - (inset + w * (1 - fraction(it).toFloat()))) }
+                if (hit == null) return@detectTapGestures
+                selected = hit
                 selected?.let { i ->
                     val value = series.values[i] ?: return@let
                     feedbackJob?.cancel()
@@ -124,7 +138,7 @@ internal fun TrendChart(series: TrendSeries) {
             }
             drawPath(path, color, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
             series.values.forEachIndexed { i, v ->
-                if (v != null && (series.weight || v > 0.0 || selected == i)) {
+                if (v != null && (series.weight || v > 0.0)) {
                     drawCircle(color, radius = if (selected == i) 5.dp.toPx() else 3.dp.toPx(), center = point(i, v))
                 }
             }
