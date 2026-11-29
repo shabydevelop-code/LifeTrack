@@ -3,10 +3,31 @@ package com.shabydevelop.eattrack
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-data class TrendSeries(val values: List<Double?>, val labels: List<String>, val unit: String, val metric: String, val maximum: Double? = null, val summary: TrendSummary? = null)
+data class TrendSeries(val values: List<Double?>, val labels: List<String>, val unit: String, val metric: String, val maximum: Double? = null, val summary: TrendSummary? = null, val positions: List<Double>? = null, val minimum: Double = 0.0, val weight: Boolean = false)
 
-enum class TrendDirection { STABLE, UP, DOWN, VARIABLE }
-data class TrendSummary(val direction: TrendDirection, val first: Double, val last: Double, val days: Int, val daily: Boolean, val observed: Int, val segments: Int, val agreement: Double, val broaderCoverage: Boolean)
+enum class TrendDirection { STABLE, UP, DOWN, VARIABLE, INSUFFICIENT }
+
+internal fun classifyTrend(points: List<Pair<Double, Double>>, threshold: Double): Pair<TrendDirection, Double> {
+    if (points.size < 3) return TrendDirection.INSUFFICIENT to 0.0
+    val first = points.first().second
+    val last = points.last().second
+    val range = points.maxOf { it.second } - points.minOf { it.second }
+    val xMean = points.map { it.first }.average()
+    val yMean = points.map { it.second }.average()
+    val denominator = points.sumOf { (it.first-xMean)*(it.first-xMean) }
+    if (denominator == 0.0) return TrendDirection.INSUFFICIENT to 0.0
+    val slope = points.sumOf { (it.first-xMean)*(it.second-yMean) } / denominator
+    val fittedChange = slope * (points.last().first-points.first().first)
+    val steps = points.zipWithNext { a,b -> b.second-a.second }
+    val agreement = steps.count { if (slope > 0) it >= 0 else it <= 0 }.toDouble()/steps.size
+    val state = when {
+        range <= threshold -> TrendDirection.STABLE
+        abs(fittedChange) >= threshold && agreement >= .67 && abs(last-first) >= threshold && (last-first)*slope > 0 -> if (slope > 0) TrendDirection.UP else TrendDirection.DOWN
+        else -> TrendDirection.VARIABLE
+    }
+    return state to agreement
+}
+data class TrendSummary(val direction: TrendDirection, val first: Double, val last: Double, val days: Int, val daily: Boolean, val observed: Int, val segments: Int, val agreement: Double, val broaderCoverage: Boolean, val elapsedDays: Double? = null)
 
 internal object TrendInsightEngine {
     private data class Metric(val label: String, val unit: String, val kind: InsightKind, val maximum: Double?, val read: (List<EatingEvent>) -> Double?)
@@ -58,20 +79,9 @@ internal object TrendInsightEngine {
                 if (points.size < 3 || points.size * 2 < count) continue
                 val first = points.first().second
                 val last = points.last().second
-                val range = points.maxOf { it.second } - points.minOf { it.second }
                 val scale = metric.maximum ?: points.map { it.second }.average().coerceAtLeast(1.0)
                 val threshold = if (metric.maximum != null) 10.0 else scale * .20
-                val xMean = points.map { it.first }.average()
-                val yMean = points.map { it.second }.average()
-                val slope = points.sumOf { (it.first-xMean)*(it.second-yMean) } / points.sumOf { (it.first-xMean)*(it.first-xMean) }
-                val fittedChange = slope * (points.last().first-points.first().first)
-                val steps = points.zipWithNext { a,b -> b.second-a.second }
-                val agreement = steps.count { if (slope > 0) it >= 0 else it <= 0 }.toDouble()/steps.size
-                val state = when {
-                    range <= threshold -> TrendDirection.STABLE
-                    abs(fittedChange) >= threshold && agreement >= .67 && abs(last-first) >= threshold && (last-first)*slope > 0 -> if (slope > 0) TrendDirection.UP else TrendDirection.DOWN
-                    else -> TrendDirection.VARIABLE
-                }
+                val (state, agreement) = classifyTrend(points.map { it.first.toDouble() to it.second }, threshold)
                 val displayUnit = if (!daily && metric.maximum == null) "${metric.unit} ליום" else metric.unit
                 val summary = TrendSummary(state, first, last, window, daily, points.size, count, agreement, points.size >= 5 && buckets.sumOf { it.size } >= 20)
                 result.add(PersonalInsight(metric.label, "", kind = metric.kind, trend = TrendSeries(values, labels, displayUnit, metric.label, metric.maximum, summary)))

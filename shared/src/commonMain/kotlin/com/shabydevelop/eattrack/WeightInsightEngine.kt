@@ -1,5 +1,8 @@
 package com.shabydevelop.eattrack
 
+import kotlin.math.floor
+import kotlin.math.ceil
+
 object WeightInsightEngine {
     fun analyze(entries: List<WeightEntry>, day: (Long) -> String, kg: (Int) -> String): List<PersonalInsight> = analyze(entries, day, ReportPeriod.TOTAL, kg)
 
@@ -7,22 +10,15 @@ object WeightInsightEngine {
         val ordered = entries.sortedWith(compareBy<WeightEntry> { it.timestamp }.thenBy { it.id })
         val daily = ordered.groupBy { day(it.timestamp) }.values.map { it.last() }
         if (daily.isEmpty()) return emptyList()
-        val result = mutableListOf(PersonalInsight("מדידה אחרונה", "", "${kg(ordered.last().grams)} ק״ג", InsightKind.WEIGHT))
-        if (daily.size < 2) return result
-        val change = daily.last().grams - daily.first().grams
-        val label = when { change < 0 -> "ירידה של ${kg(-change)} ק״ג"; change > 0 -> "עלייה של ${kg(change)} ק״ג"; else -> "ללא שינוי" }
-        result.add(PersonalInsight(if (period == ReportPeriod.TOTAL) "שינוי מצטבר מתחילת המעקב" else "שינוי במשקל בתקופה", "$label בין ${day(daily.first().timestamp)} ל־${day(daily.last().timestamp)}. מבוסס על ${daily.size} ימי מדידה.", kind = InsightKind.WEIGHT))
-        if (daily.size >= 3) {
-            val low = daily.minOf { it.grams }
-            val high = daily.maxOf { it.grams }
-            result.add(PersonalInsight("טווח המדידות", "תנודות קצרות אינן בהכרח שינוי מתמשך.", "${kg(low)}–${kg(high)} ק״ג", InsightKind.WEIGHT))
-        }
-        if (daily.size >= 4) {
-            val recent = daily.takeLast(3)
-            val difference = recent.last().grams - recent.first().grams
-            val recentLabel = when { difference < 0 -> "ירידה של ${kg(-difference)} ק״ג"; difference > 0 -> "עלייה של ${kg(difference)} ק״ג"; else -> "ללא שינוי" }
-            result.add(PersonalInsight("שינוי במדידות האחרונות", "בין ${day(recent.first().timestamp)} ל־${day(recent.last().timestamp)} (שלושה ימי מדידה אחרונים).", recentLabel, InsightKind.WEIGHT))
-        }
-        return result
+        if (daily.size == 1) return listOf(PersonalInsight("מדידה אחרונה", "", "${kg(daily.last().grams)} ק״ג", InsightKind.WEIGHT))
+        val firstTime = daily.first().timestamp
+        val positions = daily.map { (it.timestamp-firstTime)/86400000.0 }
+        val values = daily.map { it.grams/1000.0 }
+        val elapsed = positions.last()
+        val (direction, agreement) = if (elapsed >= 2.0) classifyTrend(positions.zip(values), 0.5) else TrendDirection.INSUFFICIENT to 0.0
+        val summary = TrendSummary(direction, values.first(), values.last(), ceil(elapsed).toInt(), period == ReportPeriod.DAILY, daily.size, daily.size, agreement, daily.size >= 5 && elapsed >= 7, elapsed)
+        val minimum = (floor(values.minOrNull()!!)-1).coerceAtLeast(0.0)
+        val maximum = ceil(values.maxOrNull()!!)+1
+        return listOf(PersonalInsight("מגמת משקל", "", kind = InsightKind.WEIGHT, trend = TrendSeries(values, daily.map { day(it.timestamp) }, "ק״ג", "משקל", maximum, summary, positions, minimum, true)))
     }
 }
