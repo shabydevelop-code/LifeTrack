@@ -29,7 +29,7 @@ fun InsightsScreen(model: CounterViewModel, startOfDays: (Int) -> Long, hour: (L
         if (!loading && error) item {
             Text("לא ניתן לטעון תובנות", style = UiTypography.body, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             AppOutlinedButton(onClick = { loading = true; error = false; retry++ }) { Text("נסה שוב", style = UiTypography.secondaryAction) }
-        } else if (!loading && insights.isEmpty()) item { Text("אין מספיק דיווחים או דפוסים בולטים בתקופה שנבחרה.", style = UiTypography.body) }
+        } else if (!loading && insights.isEmpty()) item { Text("לא נמצאה מגמה מבוססת בתקופה שנבחרה. ייתכן שחסרים דיווחים לאורך זמן.", style = UiTypography.body) }
         else if (!loading) insights.forEach { insight ->
             item { InsightCard(insight) }
         }

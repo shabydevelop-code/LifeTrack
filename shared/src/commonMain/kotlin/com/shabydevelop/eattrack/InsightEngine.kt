@@ -2,11 +2,11 @@ package com.shabydevelop.eattrack
 
 enum class InsightKind { GENERAL, FOOD, SNACK, AVOIDED, WEIGHT }
 
-data class PersonalInsight(val title: String, val description: String, val value: String? = null, val kind: InsightKind = InsightKind.GENERAL, val recommendation: String? = null)
+data class PersonalInsight(val title: String, val description: String, val value: String? = null, val kind: InsightKind = InsightKind.GENERAL, val recommendation: String? = null, val trend: TrendSeries? = null)
 
 object InsightEngine {
     fun forPeriod(events: List<EatingEvent>, period: ReportPeriod, now: Long, startOfDays: (Int) -> Long, hour: (Long) -> Int): List<PersonalInsight> =
-        PatternInsightEngine.analyze(events, period, now, startOfDays, hour)
+        TrendInsightEngine.analyze(events, period, now, startOfDays, hour)
 
     fun adaptive(events: List<EatingEvent>, now: Long, startOfDays: (Int) -> Long, hour: (Long) -> Int): List<PersonalInsight> {
         val valid = events.filter { it.timestamp <= now }
