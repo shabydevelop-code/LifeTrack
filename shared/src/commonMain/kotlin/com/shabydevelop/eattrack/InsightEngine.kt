@@ -5,6 +5,36 @@ enum class InsightKind { GENERAL, FOOD, SNACK, AVOIDED, WEIGHT }
 data class PersonalInsight(val title: String, val description: String, val value: String? = null, val kind: InsightKind = InsightKind.GENERAL)
 
 object InsightEngine {
+    fun forPeriod(events: List<EatingEvent>, period: ReportPeriod, now: Long, startOfDays: (Int) -> Long, hour: (Long) -> Int): List<PersonalInsight> {
+        val start = period.dayLimit?.let(startOfDays) ?: Long.MIN_VALUE
+        val selected = events.filter { it.timestamp in start..now }
+        if (selected.isEmpty()) return emptyList()
+        val result = mutableListOf<PersonalInsight>()
+        val food = selected.filter { it.type.isFood }
+        val parts = mutableListOf<String>()
+        if (food.isNotEmpty()) parts.add("${food.count { it.classifiedType == EventType.HEALTHY }} מתוך ${food.size} דיווחי אכילה בריאה")
+        val activity = selected.filter { it.type == EventType.AEROBIC }
+        val water = selected.filter { it.type == EventType.WATER }
+        if (activity.isNotEmpty()) parts.add("${activity.sumOf { it.minutes }} דקות פעילות")
+        if (water.isNotEmpty()) parts.add("${water.sumOf { it.milliliters }} מ״ל מים")
+        val avoided = selected.count { it.type == EventType.AVOIDED }
+        if (avoided > 0) parts.add("$avoided דיווחי ויתור על פיתוי")
+        if (parts.isNotEmpty()) result.add(0, PersonalInsight("הדיווחים בתקופה שנבחרה", parts.joinToString("\n")))
+        val snacks = selected.filter { it.foodKind == FoodKind.SNACK && it.classifiedType == EventType.UNHEALTHY }
+        val evening = snacks.count { hour(it.timestamp) in 20..23 }
+        if (snacks.size >= 3 && evening * 2 > snacks.size) result.add(PersonalInsight(if (snacks.size < 10) "דפוס ראשוני בשעות הערב" else "נשנושים בשעות הערב", "נשנושים לא בריאים דווחו בין 20:00 לחצות.", "$evening מתוך ${snacks.size}", InsightKind.SNACK))
+        for (type in listOf(EventType.UNHEALTHY, EventType.AVOIDED)) {
+            val reports = selected.filter { it.classifiedType == type && it.reasons.isNotEmpty() }
+            val counts = reports.flatMap { it.reasons.distinct() }.groupingBy { it }.eachCount()
+            val top = counts.values.maxOrNull() ?: continue
+            val leaders = counts.filterValues { it == top }.keys
+            if (top >= 2 && leaders.size == 1) result.add(PersonalInsight(if (type == EventType.AVOIDED) "התמודדות עם פיתויים" else "סיבה חוזרת לאכילה לא בריאה", "$top מתוך ${reports.size} דיווחים עם סיבות." + if (reports.size < 5) " תצפית ראשונית." else "", leaders.first().label, if (type == EventType.AVOIDED) InsightKind.AVOIDED else InsightKind.FOOD))
+        }
+        // Comparisons stay inside the selected period.
+        result.addAll(adaptive(selected, now, startOfDays, hour).filter { it.title.startsWith("שינוי") || it.title.startsWith("מבט מצטבר") || it.title == "השוואה ראשונית לאתמול" })
+        return result
+    }
+
     fun adaptive(events: List<EatingEvent>, now: Long, startOfDays: (Int) -> Long, hour: (Long) -> Int): List<PersonalInsight> {
         val valid = events.filter { it.timestamp <= now }
         if (valid.isEmpty()) return emptyList()

@@ -141,17 +141,17 @@ class CounterViewModel(private val repository: EatingDataSource, private val clo
     suspend fun foodHistoryPage(days: Int?, kind: FoodKind?, before: EatingEvent?): HistoryPage =
         withContext(ioDispatcher) { repository.foodHistoryPage(days, kind, before) }
 
-    suspend fun personalInsights(startOfDays: (Int) -> Long, hour: (Long) -> Int): List<PersonalInsight> =
+    suspend fun personalInsights(startOfDays: (Int) -> Long, hour: (Long) -> Int, period: ReportPeriod = ReportPeriod.TOTAL): List<PersonalInsight> =
         mutex.withLock {
             withContext(ioDispatcher) {
                 val events = mutableListOf<EatingEvent>()
                 var cursor: EatingEvent? = null
                 do {
-                    val page = repository.historyPage(null, null, cursor)
+                    val page = repository.historyPage(period.dayLimit, null, cursor)
                     events.addAll(page.events)
                     cursor = page.events.lastOrNull()
                 } while (page.hasMore && cursor != null)
-                InsightEngine.adaptive(events, clock.nowMillis(), startOfDays, hour)
+                InsightEngine.forPeriod(events, period, clock.nowMillis(), startOfDays, hour)
             }
         }
 
