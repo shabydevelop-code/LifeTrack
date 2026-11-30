@@ -16,7 +16,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 
-internal enum class HabitSymbol { FOOD, UNHEALTHY, AVOIDED, WATER, ACTIVITY, WEIGHT, PRIVACY, SNACK, HOME, REPORTS, HISTORY, SETTINGS, INFO, LOCK, INSIGHTS }
+internal enum class HabitSymbol { FOOD, UNHEALTHY, AVOIDED, WATER, ACTIVITY, WEIGHT, PRIVACY, SNACK, HOME, HISTORY, SETTINGS, INFO, LOCK, INSIGHTS }
 
 @Composable
 internal fun HabitIcon(symbol: HabitSymbol, color: Color, iconSize: androidx.compose.ui.unit.Dp = UiSpacing.large) {
@@ -47,10 +47,6 @@ internal fun HabitIcon(symbol: HabitSymbol, color: Color, iconSize: androidx.com
             HabitSymbol.HOME -> {
                 outline(listOf(2f to 11f,12f to 3f,22f to 11f))
                 outline(listOf(5f to 9f,5f to 21f,10f to 21f,10f to 15f,14f to 15f,14f to 21f,19f to 21f,19f to 9f))
-            }
-            HabitSymbol.REPORTS -> {
-                outline(listOf(3f to 3f,3f to 21f,22f to 21f))
-                for ((x,y) in listOf(7f to 13f,13f to 8f,19f to 4f)) line(x,18f,x,y)
             }
             HabitSymbol.HISTORY -> {
                 drawCircle(color,9*u,Offset(12*u,12*u),style=Stroke(1.8f*u))
