@@ -40,7 +40,7 @@ fun AboutScreen(version: String, logo: @Composable () -> Unit) {
         }
         HorizontalDivider()
         AboutRow("הרגלי אכילה", HabitSymbol.FOOD, UiColors.healthy)
-        AboutRow("שתיית מים", HabitSymbol.WATER, UiColors.water)
+        AboutRow(EventType.WATER.label, HabitSymbol.WATER, UiColors.water)
         AboutRow("פעילות גופנית", HabitSymbol.ACTIVITY, UiColors.aerobic)
         AboutRow("מעקב משקל", HabitSymbol.WEIGHT, UiColors.primary)
         AboutRow("דוחות ותובנות", HabitSymbol.INSIGHTS, UiColors.primary)
