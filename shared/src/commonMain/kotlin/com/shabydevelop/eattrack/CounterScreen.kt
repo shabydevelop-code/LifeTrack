@@ -47,8 +47,8 @@ fun CounterScreen(report: EatingReport, error: Boolean, increment: (EventType) -
             HabitActionSpec("ארוחה", UiColors.primary, HabitSymbol.FOOD, !busy) { foodKind = FoodKind.MEAL },
             HabitActionSpec("נשנוש", UiColors.primary, HabitSymbol.SNACK, !busy) { foodKind = FoodKind.SNACK },
             HabitActionSpec("ויתרתי על הפיתוי", UiColors.avoided, HabitSymbol.AVOIDED, !busy) { increment(EventType.AVOIDED) },
-            HabitActionSpec("שתיית מים", UiColors.water, HabitSymbol.WATER, !busy) { waterDialog = true },
-            HabitActionSpec("פעילות אירובית", UiColors.aerobic, HabitSymbol.ACTIVITY, !busy) { activityDialog = true },
+            HabitActionSpec(EventType.WATER.label, UiColors.water, HabitSymbol.WATER, !busy) { waterDialog = true },
+            HabitActionSpec(EventType.AEROBIC.label, UiColors.aerobic, HabitSymbol.ACTIVITY, !busy) { activityDialog = true },
             HabitActionSpec("דיווח משקל", UiColors.primary, HabitSymbol.WEIGHT, !busy, protected = true) { reportWeight() }
         ))
         Spacer(Modifier.height(UiSpacing.homeSummaryGap))
