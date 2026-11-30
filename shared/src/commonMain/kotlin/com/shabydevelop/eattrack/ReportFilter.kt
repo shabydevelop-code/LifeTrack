@@ -41,5 +41,5 @@ fun PeriodSelector(selected: Int, enabled: Boolean = true, select: (Int) -> Unit
 
 @Composable
 internal fun ReportTypeSelector(selected: Int, weightUnlocked: Boolean, select: (Int) -> Unit) =
-    ReportFilter("סוג", listOf(0 to "הכל", 1 to "ארוחות", 2 to "נשנושים", 3 to "ויתור", 4 to "אירובית", 5 to "מים") +
+    ReportFilter("סוג", listOf(0 to "הכל", 1 to "ארוחות", 2 to "נשנושים", 3 to "ויתור על פיתוי", 4 to "אירובית", 5 to "מים") +
         if (weightUnlocked) listOf(7 to "משקל") else emptyList(), selected, select = select)
