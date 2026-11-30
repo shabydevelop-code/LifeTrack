@@ -11,12 +11,10 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 
 internal data class HabitActionSpec(val label: String, val color: Color, val symbol: HabitSymbol,
-    val enabled: Boolean, val protected: Boolean = false, val onClick: () -> Unit)
+    val enabled: Boolean, val onClick: () -> Unit)
 
 @Composable
 internal fun HabitActions(actions: List<HabitActionSpec>) {
@@ -49,8 +47,7 @@ private fun HabitAction(action: HabitActionSpec, modifier: Modifier) {
     OutlinedButton(
         onClick = action.onClick,
         enabled = action.enabled,
-        modifier = modifier.heightIn(min = UiSpacing.habitActionMinHeight)
-            .then(if (action.protected) Modifier.semantics { stateDescription = "מוגן" } else Modifier),
+        modifier = modifier.heightIn(min = UiSpacing.habitActionMinHeight),
         shape = UiShapes.habitAction,
         border = BorderStroke(1.dp, if (action.enabled) color else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)),
         colors = ButtonDefaults.outlinedButtonColors(
@@ -65,11 +62,6 @@ private fun HabitAction(action: HabitActionSpec, modifier: Modifier) {
                 verticalArrangement = Arrangement.spacedBy(UiSpacing.tiny)) {
                 HabitIcon(action.symbol, LocalContentColor.current, UiSpacing.habitActionIcon)
                 Text(action.label, style = UiTypography.primaryAction, textAlign = TextAlign.Center)
-            }
-            if (action.protected) {
-                Box(Modifier.align(Alignment.TopEnd)) {
-                    PrivacyIcon(LocalContentColor.current, fingerprint = true, iconSize = 16.dp)
-                }
             }
         }
     }
