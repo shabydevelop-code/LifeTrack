@@ -98,7 +98,7 @@ fun HistoryScreen(model: CounterViewModel, formatDate: (Long) -> String, formatT
             }
         }
         val types: @Composable () -> Unit = {
-            ReportFilter("סוג", listOf(0 to "הכל", 1 to "ארוחות", 2 to "נשנושים", 3 to "ויתור", 4 to "אירובית", 5 to "מים") + if (weightUnlocked) listOf(7 to "משקל") else emptyList(), effectiveType) {
+            ReportTypeSelector(effectiveType, weightUnlocked) {
                 type = it; pageCount = 1; rows = emptyList(); more = false; loading = true
             }
         }
