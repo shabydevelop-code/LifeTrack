@@ -115,7 +115,7 @@ fun NavigationShell(model: CounterViewModel, route: String, drawer: DrawerState,
     }
 }
 
-private data class MenuDestination(val route: String, val label: String, val icon: HabitSymbol, val protected: Boolean = false)
+private data class MenuDestination(val route: String, val label: String, val icon: HabitSymbol)
 
 private val menuDestinations = listOf(
                     MenuDestination("home", "מסך ראשי", HabitSymbol.HOME),
@@ -143,11 +143,6 @@ private fun AppMenuItem(item: MenuDestination, selected: Boolean, onClick: () ->
     NavigationDrawerItem(
         label = { Text(item.label, style = UiTypography.body) },
         icon = { HabitIcon(item.icon, LocalContentColor.current, 24.dp) },
-        badge = if (item.protected) ({
-            Box(Modifier.semantics { contentDescription = "מוגן" }) {
-                HabitIcon(HabitSymbol.LOCK, LocalContentColor.current, 16.dp)
-            }
-        }) else null,
         selected = selected,
         onClick = onClick,
         modifier = Modifier.padding(horizontal = UiSpacing.medium)
