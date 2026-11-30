@@ -43,7 +43,7 @@ fun AboutScreen(version: String, logo: @Composable () -> Unit) {
         AboutRow("שתיית מים", HabitSymbol.WATER, UiColors.water)
         AboutRow("פעילות גופנית", HabitSymbol.ACTIVITY, UiColors.aerobic)
         AboutRow("מעקב משקל", HabitSymbol.WEIGHT, UiColors.primary)
-        AboutRow("זיהוי מגמות ודפוסים", HabitSymbol.INSIGHTS, UiColors.primary)
+        AboutRow("דוחות ותובנות", HabitSymbol.INSIGHTS, UiColors.primary)
         HorizontalDivider()
         AboutRow("פרטיות המידע", HabitSymbol.PRIVACY, UiColors.primary, isHeading = true)
         Text("הנתונים נשמרים במכשיר בלבד.", style = UiTypography.body)
