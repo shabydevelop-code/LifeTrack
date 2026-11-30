@@ -73,54 +73,15 @@ class EatingRepository(context: Context) : EatingDataSource {
         } finally { database.endTransaction() }
     }
 
-    override fun report(): EatingReport = reportPage(0, 0)
-
-    override fun reportPage(days: Int?, offset: Int): EatingReport {
+    override fun report(): EatingReport {
         db.archiveExpired()
         val first = db.readableDatabase.rawQuery("SELECT MIN(created_at) FROM unhealthy_eating_events", null).use {
             if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else null
         }
-        val periods = PlatformReportCalendar.snapshot(first, days, offset)
-        val summary = if (days == 0) buildEatingReport(
+        val periods = PlatformReportCalendar.snapshot(first, 0, 0)
+        return buildEatingReport(
             periods, ::countRange, ::count, first, PlatformDateTime::date,
             ::activityStats, ::waterStats, ::foodStats, ::activityDurations
-        ) else EatingReport()
-        if (periods.days.isEmpty()) return summary
-        val buckets = periods.days
-        val counts = Array(buckets.size) { mutableMapOf<String, Long>() }
-        val foods = Array(buckets.size) { mutableMapOf<String, FoodGroup>() }
-        val activities = Array(buckets.size) { mutableMapOf<ActivityKind, Long>() }
-        val water = LongArray(buckets.size)
-        val waterCount = LongArray(buckets.size)
-        val activityCount = LongArray(buckets.size)
-        val args = buckets.flatMap { listOf(it.start.toString(), it.end.toString()) }.toTypedArray()
-        val ranges = buckets.indices.joinToString(" UNION ALL ") { "SELECT $it AS bucket, CAST(? AS INTEGER) AS start, CAST(? AS INTEGER) AS end" }
-        val sql = "WITH ranges AS ($ranges) SELECT bucket, event_type, food_kind, activity_kind, COUNT(*), SUM(minutes), SUM(milliliters), SUM(COALESCE(healthy_percent, CASE event_type WHEN 'HEALTHY' THEN 100 ELSE 0 END)), SUM(CASE WHEN COALESCE(healthy_percent, CASE event_type WHEN 'HEALTHY' THEN 100 ELSE 0 END) >= 50 THEN 1 ELSE 0 END) FROM ranges JOIN unhealthy_eating_events ON created_at >= start AND created_at < end GROUP BY bucket, event_type, food_kind, activity_kind"
-        db.readableDatabase.rawQuery(sql, args).use { c ->
-            while (c.moveToNext()) {
-                val i = c.getInt(0)
-                val type = c.getString(1)
-                val count = c.getLong(4)
-                counts[i][type] = (counts[i][type] ?: 0L) + count
-                when (type) {
-                    "HEALTHY", "UNHEALTHY" -> {
-                        val kind = c.getString(2)
-                        val old = foods[i][kind] ?: FoodGroup()
-                        foods[i][kind] = FoodGroup(old.count + count, old.percentSum + c.getLong(7), old.healthyCount + c.getLong(8))
-                    }
-                    "WATER" -> { water[i] += c.getLong(6); waterCount[i] += count }
-                    "AEROBIC" -> {
-                        val kind = ActivityKind.entries.firstOrNull { it.name == c.getString(3) } ?: ActivityKind.OTHER
-                        activities[i][kind] = (activities[i][kind] ?: 0L) + c.getLong(5)
-                        activityCount[i] += count
-                    }
-                }
-            }
-        }
-        return summary.copy(
-            days = buckets.mapIndexed { i, d -> DayCount(d.label, counts[i]["UNHEALTHY"] ?: 0L, counts[i]["HEALTHY"] ?: 0L, counts[i]["AVOIDED"] ?: 0L, FoodStats(foods[i]["MEAL"] ?: FoodGroup(), foods[i]["SNACK"] ?: FoodGroup(), foods[i][""] ?: FoodGroup())) },
-            water = summary.water.copy(days = buckets.mapIndexed { i, d -> WaterDay(d.label, WaterStats(waterCount[i], water[i])) }),
-            activity = summary.activity.copy(days = buckets.mapIndexed { i, d -> ActivityDay(d.label, ActivityStats(activityCount[i], activities[i].values.sum()), ActivityKind.entries.mapNotNull { kind -> activities[i][kind]?.let { ActivityDuration(kind, it) } }) })
         )
     }
 
