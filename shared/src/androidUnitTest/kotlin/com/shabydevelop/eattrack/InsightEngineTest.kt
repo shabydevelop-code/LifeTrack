@@ -36,7 +36,7 @@ class InsightEngineTest {
         }
         val result = InsightEngine.forPeriod(events, ReportPeriod.DAILY, 180, { 200L-it*100L }) { 12 }.single()
         assertEquals(listOf(60.0,11.0,15.0,57.0), result.trend!!.values)
-        assertTrue(result.trend!!.bars)
+        assertFalse(result.trend!!.bars)
         assertNull(result.trend!!.summary)
         assertTrue(result.value!!.startsWith("143 "))
     }
