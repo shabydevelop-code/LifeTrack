@@ -9,6 +9,9 @@ import androidx.compose.ui.semantics.*
 
 @Composable
 fun InsightsScreen(model: CounterViewModel, startOfDays: (Int) -> Long, hour: (Long) -> Int, period: Int, selectPeriod: (Int) -> Unit, weightUnlocked: Boolean, toggleWeight: () -> Unit, weightInsights: @Composable () -> Unit) {
+    var type by remember { mutableIntStateOf(0) }
+    val effectiveType = if (!weightUnlocked && type == 7) 0 else type
+    LaunchedEffect(weightUnlocked) { if (!weightUnlocked && type == 7) type = 0 }
     var insights by remember(period) { mutableStateOf<List<PersonalInsight>>(emptyList()) }
     var loading by remember(period) { mutableStateOf(true) }
     var error by remember(period) { mutableStateOf(false) }
@@ -21,20 +24,37 @@ fun InsightsScreen(model: CounterViewModel, startOfDays: (Int) -> Long, hour: (L
         } catch (e: RepositoryFailure) { error = true }
         finally { loading = false }
     }
+    val filtered = insights.filter { insight ->
+        when (effectiveType) {
+            0 -> true
+            1 -> insight.kind == InsightKind.FOOD
+            2 -> insight.kind == InsightKind.SNACK
+            3 -> insight.kind == InsightKind.AVOIDED
+            4 -> insight.trend?.unit == "דק׳"
+            5 -> insight.trend?.unit == "מ״ל"
+            else -> false
+        }
+    }
+    val showWeight = weightUnlocked && (effectiveType == 0 || effectiveType == 7)
     ScreenLoading(loading, "מנתח דיווחים...")
     val scroll = androidx.compose.foundation.lazy.rememberLazyListState()
     LazyColumn(Modifier.fillMaxSize().lazyScrollIndicator(scroll), state = scroll,
         contentPadding = PaddingValues(UiSpacing.screen), verticalArrangement = Arrangement.spacedBy(UiSpacing.medium)) {
-        item { PeriodSelector(period, select = selectPeriod) }
+        item {
+            AdaptiveActionPair(
+                { PeriodSelector(period, select = selectPeriod) },
+                { ReportTypeSelector(effectiveType, weightUnlocked) { type = it } }
+            )
+        }
         item { WeightVisibilityButton(weightUnlocked, toggleWeight, "הצגת מגמות משקל", "הסתרת מגמות משקל") }
         if (!loading && error) item {
             Text("לא ניתן לטעון תובנות", style = UiTypography.body, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             AppOutlinedButton(onClick = { loading = true; error = false; retry++ }) { Text("נסה שוב", style = UiTypography.secondaryAction) }
-        } else if (!loading && insights.isEmpty()) item { Text("לא נמצאה מגמה מבוססת בתקופה שנבחרה. ייתכן שחסרים דיווחים לאורך זמן.", style = UiTypography.body) }
-        else if (!loading) insights.forEach { insight ->
+        } else if (!loading && filtered.isEmpty() && !showWeight) item { Text("לא נמצאה מגמה מבוססת בתקופה שנבחרה. ייתכן שחסרים דיווחים לאורך זמן.", style = UiTypography.body) }
+        else if (!loading) filtered.forEach { insight ->
             item { InsightCard(insight) }
         }
-        if (weightUnlocked) item { weightInsights() }
+        if (showWeight) item { weightInsights() }
         item { InsightDisclaimer() }
     }
 }
