@@ -180,16 +180,7 @@ private fun trendNumber(value: Double): String {
 @Composable
 internal fun TrendDetails(series: TrendSeries) {
     val summary = series.summary
-    if (summary == null) { TrendChart(series); return }
-    if (series.weight) {
-        val delta = summary.last - summary.first
-        TrendChart(series)
-        HorizontalDivider()
-        TrendDetailRow("משקל התחלתי", "${trendNumber(summary.first)} ק״ג")
-        TrendDetailRow("משקל אחרון", "${trendNumber(summary.last)} ק״ג")
-        TrendDetailRow("שינוי במשקל", "${if (delta > 0) "+" else ""}${trendNumber(delta)} ק״ג")
-        return
-    }
+    if (summary == null || series.weight) { TrendChart(series); return }
     val direction = when (summary.direction) {
         TrendDirection.STABLE -> "יציבות"
         TrendDirection.UP -> "עלייה"
@@ -198,19 +189,15 @@ internal fun TrendDetails(series: TrendSeries) {
         TrendDirection.INSUFFICIENT -> "אין מספיק מדידות למגמה"
     }
     val delta = summary.last-summary.first
-    val changeUnit = if (!series.weight && series.maximum == 100.0) "נקודות אחוז" else series.unit
+    val changeUnit = if (series.maximum == 100.0) "נקודות אחוז" else series.unit
     TrendDetailRow("מגמה", direction)
 
     TrendChart(series)
     HorizontalDivider()
-    TrendDetailRow("תקופת ניתוח", if (series.weight) "${series.labels.first()} – ${series.labels.last()}" else if (summary.daily) "היום" else "${summary.days} ימים")
+    TrendDetailRow("תקופת ניתוח", if (summary.daily) "היום" else "${summary.days} ימים")
     TrendDetailRow("ערך התחלתי", "${trendNumber(summary.first)} ${series.unit}")
     TrendDetailRow("ערך סופי", "${trendNumber(summary.last)} ${series.unit}")
-    if (series.weight) {
-        TrendDetailRow("ימי שקילה", summary.observed.toString())
-        if (summary.first > 0) TrendDetailRow("שינוי יחסי", "${trendNumber(delta/summary.first*100)}%")
-        summary.elapsedDays?.takeIf { it >= 7 }?.let { TrendDetailRow("שינוי שבועי ממוצע", "${trendNumber(delta*7/it)} ק״ג") }
-    } else if (!summary.daily) TrendDetailRow("ימי דיווח", "${summary.observed} מתוך ${summary.days}")
+    if (!summary.daily) TrendDetailRow("ימי דיווח", "${summary.observed} מתוך ${summary.days}")
     TrendDetailRow("שינוי", "${if (delta > 0) "+" else ""}${trendNumber(delta)} $changeUnit")
 }
 
