@@ -12,16 +12,16 @@ import kotlinx.coroutines.launch
 @Composable
 fun WeightEntryDialog(entry: WeightEntry?, clock: AppClock, editKg: (Int) -> String, parseGrams: (String) -> Int?,
     dateTimeFields: @Composable (Long, (Long) -> Unit) -> Unit,
-    mutate: suspend ((WeightDataSource) -> Unit) -> Unit, failure: () -> Unit, dismiss: () -> Unit) {
+    mutate: suspend (ReportAction, (WeightDataSource) -> Long?) -> Unit, failure: () -> Unit, dismiss: () -> Unit) {
     var input by remember { mutableStateOf(entry?.let { editKg(it.grams) } ?: "") }
     var timestamp by remember { mutableLongStateOf(entry?.timestamp ?: clock.nowMillis()) }
     var busy by remember { mutableStateOf(false) }
     var delete by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    fun save(action: (WeightDataSource) -> Unit) {
+    fun save(operation: ReportAction, action: (WeightDataSource) -> Long?) {
         busy = true
         scope.launch {
-            try { mutate(action); dismiss() }
+            try { mutate(operation, action); dismiss() }
             catch (e: RepositoryFailure) { failure() }
             finally { busy = false }
         }
@@ -33,10 +33,10 @@ fun WeightEntryDialog(entry: WeightEntry?, clock: AppClock, editKg: (Int) -> Str
             if (entry != null) dateTimeFields(timestamp) { timestamp = it }
         } },
         confirmButton = { AppTextButton(enabled = !busy && grams != null && grams > 0 && timestamp <= clock.nowMillis(), onClick = {
-            grams?.let { value -> save { repo -> if (entry == null) repo.add(value) else repo.update(entry.copy(grams = value, timestamp = timestamp)) } }
+            grams?.let { value -> save(if (entry == null) ReportAction.ADD else ReportAction.UPDATE) { repo -> if (entry == null) repo.add(value) else { repo.update(entry.copy(grams = value, timestamp = timestamp)); null } } }
         }) { Text("שמירה") } },
         dismissButton = { EditDialogActions(!busy, dismiss, entry?.let { { delete = true } }) })
     if (delete && entry != null) DeleteConfirmationDialog("מחיקת שקילה", "השקילה תימחק לצמיתות. להמשיך?", !busy, { delete = false }) {
-        delete = false; save { it.delete(entry.id) }
+        delete = false; save(ReportAction.DELETE) { it.delete(entry.id); null }
     }
 }
