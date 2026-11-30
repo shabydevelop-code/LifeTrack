@@ -108,7 +108,7 @@ fun HistoryScreen(model: CounterViewModel, formatDate: (Long) -> String, formatT
         Spacer(Modifier.height(UiSpacing.normal))
         if (model.error) Text("לא ניתן להשלים את הפעולה או לרענן את הנתונים", color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
-        item(key = "table-header") {
+        if (ordered.isNotEmpty()) item(key = "table-header") {
             Row(Modifier.fillMaxWidth().tableSegment(top = true).tableHeaderBackground().padding(vertical = UiSpacing.normal).semantics { heading() }, verticalAlignment = Alignment.CenterVertically) {
                 HistoryCells(timeWidth, "שעה", "סוג דיווח", "פרטים", heading = true, modifier = Modifier.weight(1f))
                 Spacer(Modifier.width(UiSpacing.touch))
@@ -151,8 +151,7 @@ fun HistoryScreen(model: CounterViewModel, formatDate: (Long) -> String, formatT
                 if (index != ordered.lastIndex) HorizontalDivider()
                 }
             }
-            if (ordered.isEmpty()) item(key = "table-bottom") { Box(Modifier.fillMaxWidth().height(UiSpacing.large).tableSegment(bottom = true)) }
-            item(key = "table-gap") { Spacer(Modifier.height(UiSpacing.normal)) }
+            if (ordered.isNotEmpty()) item(key = "table-gap") { Spacer(Modifier.height(UiSpacing.normal)) }
 
             if (error && !loading) item { Text("לא ניתן לטעון דיווחים", Modifier.semantics { liveRegion = LiveRegionMode.Polite }); AppOutlinedButton(onClick = { loading = true; error = false; retry++ }) { Text("נסה שוב") } }
             if (!loading && !error && ordered.isEmpty()) item { Text("אין דיווחים בתקופה שנבחרה") }
