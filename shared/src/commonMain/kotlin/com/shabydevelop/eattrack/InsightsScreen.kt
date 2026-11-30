@@ -8,7 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.*
 
 @Composable
-fun InsightsScreen(model: CounterViewModel, startOfDays: (Int) -> Long, hour: (Long) -> Int, period: Int, selectPeriod: (Int) -> Unit, weightInsights: @Composable () -> Unit) {
+fun InsightsScreen(model: CounterViewModel, startOfDays: (Int) -> Long, hour: (Long) -> Int, period: Int, selectPeriod: (Int) -> Unit, weightUnlocked: Boolean, toggleWeight: () -> Unit, weightInsights: @Composable () -> Unit) {
     var insights by remember(period) { mutableStateOf<List<PersonalInsight>>(emptyList()) }
     var loading by remember(period) { mutableStateOf(true) }
     var error by remember(period) { mutableStateOf(false) }
@@ -26,6 +26,7 @@ fun InsightsScreen(model: CounterViewModel, startOfDays: (Int) -> Long, hour: (L
     LazyColumn(Modifier.fillMaxSize().lazyScrollIndicator(scroll), state = scroll,
         contentPadding = PaddingValues(UiSpacing.screen), verticalArrangement = Arrangement.spacedBy(UiSpacing.medium)) {
         item { PeriodSelector(period, select = selectPeriod) }
+        item { WeightVisibilityButton(weightUnlocked, toggleWeight, "הצגת מגמות משקל", "הסתרת מגמות משקל") }
         if (!loading && error) item {
             Text("לא ניתן לטעון תובנות", style = UiTypography.body, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             AppOutlinedButton(onClick = { loading = true; error = false; retry++ }) { Text("נסה שוב", style = UiTypography.secondaryAction) }
@@ -33,7 +34,16 @@ fun InsightsScreen(model: CounterViewModel, startOfDays: (Int) -> Long, hour: (L
         else if (!loading) insights.forEach { insight ->
             item { InsightCard(insight) }
         }
-        item { weightInsights() }
+        if (weightUnlocked) item { weightInsights() }
         item { InsightDisclaimer() }
+    }
+}
+
+@Composable
+internal fun WeightVisibilityButton(unlocked: Boolean, toggle: () -> Unit, showLabel: String, hideLabel: String) {
+    AppOutlinedButton(onClick = toggle, modifier = Modifier.fillMaxWidth()) {
+        PrivacyIcon(color = LocalContentColor.current, fingerprint = !unlocked)
+        Spacer(Modifier.width(UiSpacing.small))
+        Text(if (unlocked) hideLabel else showLabel)
     }
 }
