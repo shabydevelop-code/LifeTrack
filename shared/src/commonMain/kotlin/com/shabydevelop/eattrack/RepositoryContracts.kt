@@ -9,7 +9,6 @@ interface EatingDataSource {
     fun undoLast(): Boolean
     fun reset()
     fun report(): EatingReport
-    fun reportPage(days: Int?, offset: Int): EatingReport = report()
     fun historyPage(days: Int?, type: EventType?, before: EatingEvent?): HistoryPage
     fun foodHistoryPage(days: Int?, kind: FoodKind?, before: EatingEvent?): HistoryPage
     fun count(type: EventType): Long
