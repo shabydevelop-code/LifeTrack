@@ -51,7 +51,7 @@ internal object PatternInsightEngine {
             if (a.size < 12 || b.size < 12) continue
             val delta = rate(b) - rate(a)
             if (abs(delta) >= .20) {
-                val label = if (type == EventType.AEROBIC) "פעילות אירובית" else "שתיית מים"
+                val label = type.label
                 add("association-$type", abs(delta), minOf(a.size,b.size)*2, "קשר בין דיווחי $label לאכילה",
                     "שיעור דיווחי האכילה הבריאה היה ${100-pct(rate(a))}% ב־${yes.size} ימים עם דיווחי $label, לעומת ${100-pct(rate(b))}% ב־${no.size} ימים ללא דיווח כזה. אין בכך הוכחה לסיבתיות או להיעדר פעילות.",
                     "${pct(abs(delta))} נקודות אחוז", InsightKind.FOOD, "כדאי לבדוק אם סדר היום בימים אלו שונה ולשמור על דיווח עקבי.")
