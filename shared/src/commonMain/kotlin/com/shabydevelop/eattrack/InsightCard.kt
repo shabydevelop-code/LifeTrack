@@ -34,7 +34,10 @@ internal fun InsightCard(insight: PersonalInsight) {
                 TrendDetails(series)
                 HorizontalDivider()
                 Text("תובנה", style = UiTypography.sectionTitle, modifier = Modifier.semantics { heading() })
-                Text(series.insight ?: "אין מספיק נתונים לזיהוי דפוס משמעותי.", style = UiTypography.body)
+                Text(series.insight ?: when (series.insightStatus) {
+                    InsightStatus.NO_PATTERN -> "לא זוהתה מגמה ברורה בתקופה שנבחרה."
+                    else -> "אין מספיק דיווחים לזיהוי מגמה."
+                }, style = UiTypography.body)
             }
             insight.recommendation?.let { HorizontalDivider(); Text("הצעה מעשית: " + it, style = UiTypography.body) }
         }
