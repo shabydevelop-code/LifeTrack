@@ -23,9 +23,10 @@ fun WeightInsightsScreen(period: Int, load: suspend (Int) -> List<PersonalInsigh
         if (!loading && error) {
             Text("לא ניתן לטעון תובנות משקל", style = UiTypography.body)
             AppOutlinedButton(onClick = { loading = true; error = false; retry++ }) { Text("נסה שוב") }
-        } else if (!loading && insights.isEmpty()) { Text("אין מדידות משקל בתקופה", style = UiTypography.body) }
+        } else if (!loading && insights.isEmpty()) { Text("אין דיווחי משקל בתקופה שנבחרה.", style = UiTypography.body) }
         else if (!loading) insights.forEach { insight ->
             InsightCard(insight)
         }
+        if (!loading && !error && insights.any { it.trend?.insightStatus == InsightStatus.FOUND }) InsightDisclaimer()
     }
 }
