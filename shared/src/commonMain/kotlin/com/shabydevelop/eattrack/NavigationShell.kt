@@ -121,7 +121,6 @@ private val menuDestinations = listOf(
                     MenuDestination("home", "מסך ראשי", HabitSymbol.HOME),
                     MenuDestination("insights", "זיהוי מגמות ודפוסים", HabitSymbol.INSIGHTS),
                     MenuDestination("history", "היסטוריית דיווחים", HabitSymbol.HISTORY),
-                    MenuDestination("weight", "מעקב משקל", HabitSymbol.WEIGHT, true),
                     MenuDestination("settings", "הגדרות", HabitSymbol.SETTINGS),
                     MenuDestination("about", "אודות", HabitSymbol.INFO)
                 )
