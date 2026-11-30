@@ -19,9 +19,14 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 @Composable
-fun HistoryScreen(model: CounterViewModel, formatDate: (Long) -> String, formatTime: (Long) -> String, editDialog: @Composable (EatingEvent, () -> Unit) -> Unit) {
+fun HistoryScreen(model: CounterViewModel, formatDate: (Long) -> String, formatTime: (Long) -> String, weightUnlocked: Boolean, toggleWeight: () -> Unit, loadWeight: suspend (Int, WeightEntry?) -> WeightPage, formatWeight: (Int) -> String, weightDialog: @Composable (WeightEntry, () -> Unit) -> Unit, editDialog: @Composable (EatingEvent, () -> Unit) -> Unit) {
     var period by rememberSaveable { mutableIntStateOf(ReportPeriod.WEEKLY.days) }
     var type by rememberSaveable { mutableIntStateOf(0) }
+    var weights by remember { mutableStateOf(emptyList<WeightEntry>()) }
+    var pendingWeight by remember { mutableStateOf<WeightEntry?>(null) }
+    var weightMore by remember { mutableStateOf(false) }
+    val effectiveType = if (!weightUnlocked && type == 7) 0 else type
+    LaunchedEffect(weightUnlocked) { if (!weightUnlocked) { weights = emptyList(); pendingWeight = null; weightMore = false; if (type == 7) type = 0 } }
     var pageCount by remember { mutableIntStateOf(1) }
     var rows by remember { mutableStateOf(emptyList<EatingEvent>()) }
     var more by remember { mutableStateOf(false) }
@@ -60,6 +65,25 @@ fun HistoryScreen(model: CounterViewModel, formatDate: (Long) -> String, formatT
         } catch (e: RepositoryFailure) { error = true }
         finally { loading = false }
     }
+    LaunchedEffect(weightUnlocked, period, effectiveType, pageCount, model.successSequence, retry) {
+        weights = emptyList(); weightMore = false
+        if (weightUnlocked && effectiveType in listOf(0, 7)) {
+            try {
+                val collected = mutableListOf<WeightEntry>()
+                var cursor: WeightEntry? = null
+                do {
+                    val page = loadWeight(days, cursor)
+                    collected.addAll(page.entries)
+                    cursor = page.entries.lastOrNull() ?: cursor
+                } while (page.hasMore)
+                weights = collected
+                weightMore = selectedPeriod != ReportPeriod.DAILY && loadWeight(0, cursor).entries.isNotEmpty()
+            } catch (e: RepositoryFailure) { error = true }
+        }
+    }
+    val combined = (if (effectiveType == 7) emptyList() else rows.map { HistoryItem(it.timestamp, it, null) }) +
+        (if (weightUnlocked && effectiveType in listOf(0, 7)) weights.map { HistoryItem(it.timestamp, null, it) } else emptyList())
+    val ordered = combined.sortedWith(compareByDescending<HistoryItem> { formatDate(it.timestamp).let { _ -> it.timestamp - it.timestamp % 86400000L } }.thenBy { it.timestamp })
     ScreenLoading(loading)
     val scrollState = androidx.compose.foundation.lazy.rememberLazyListState()
     val measurer = rememberTextMeasurer()
@@ -75,11 +99,15 @@ fun HistoryScreen(model: CounterViewModel, formatDate: (Long) -> String, formatT
             }
         }
         val types: @Composable () -> Unit = {
-            ReportFilter("סוג", listOf(0 to "הכל", 1 to "ארוחות", 2 to "נשנושים", 3 to "ויתור", 4 to "אירובית", 5 to "מים"), type) {
+            ReportFilter("סוג", listOf(0 to "הכל", 1 to "ארוחות", 2 to "נשנושים", 3 to "ויתור", 4 to "אירובית", 5 to "מים") + if (weightUnlocked) listOf(7 to "משקל") else emptyList(), effectiveType) {
                 type = it; pageCount = 1; rows = emptyList(); more = false; loading = true
             }
         }
         AdaptiveActionPair(filters, types)
+        AppOutlinedButton(onClick = toggleWeight, modifier = Modifier.fillMaxWidth()) {
+            PrivacyIcon(color = LocalContentColor.current, fingerprint = !weightUnlocked)
+            Text(if (weightUnlocked) "הסתרת מדידות משקל" else "הצגת מדידות משקל")
+        }
         Spacer(Modifier.height(UiSpacing.normal))
         if (model.error) Text("לא ניתן להשלים את הפעולה או לרענן את הנתונים", color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
@@ -89,13 +117,20 @@ fun HistoryScreen(model: CounterViewModel, formatDate: (Long) -> String, formatT
                 Spacer(Modifier.width(UiSpacing.touch))
             }
         }
-            itemsIndexed(rows, key = { _, event -> event.id }) { index, event ->
-                Column(Modifier.fillMaxWidth().tableSegment(bottom = index == rows.lastIndex)) {
-                val date = formatDate(event.timestamp)
-                if (index == 0 || date != formatDate(rows[index - 1].timestamp)) {
+            itemsIndexed(ordered, key = { _, item -> item.event?.let { "event-${it.id}" } ?: "weight-${item.weight!!.id}" }) { index, item ->
+                val event = item.event
+                val weight = item.weight
+                Column(Modifier.fillMaxWidth().tableSegment(bottom = index == ordered.lastIndex)) {
+                val date = formatDate(item.timestamp)
+                if (index == 0 || date != formatDate(ordered[index - 1].timestamp)) {
                     Text(date, style = UiTypography.dateHeading, modifier = Modifier.fillMaxWidth().tableHeaderBackground().padding(horizontal = UiSpacing.normal, vertical = UiSpacing.small).semantics { heading() })
                 }
-                val time = formatTime(event.timestamp)
+                val time = formatTime(item.timestamp)
+                if (weight != null) {
+                    EditableTableRow(enabled = !model.busy, onEdit = { pendingWeight = weight }) {
+                        HistoryCells(timeWidth, time, "משקל", formatWeight(weight.grams) + " ק״ג", modifier = Modifier.weight(1f))
+                    }
+                } else if (event != null) {
                 val displayType = when {
                     event.type.isFood -> event.foodKind?.label ?: "אכילה"
                     event.type == EventType.AVOIDED -> "ויתור"
@@ -115,16 +150,18 @@ fun HistoryScreen(model: CounterViewModel, formatDate: (Long) -> String, formatT
                     })
 
                 }
-                if (index != rows.lastIndex) HorizontalDivider()
+                }
+                if (index != ordered.lastIndex) HorizontalDivider()
                 }
             }
-            if (rows.isEmpty()) item(key = "table-bottom") { Box(Modifier.fillMaxWidth().height(UiSpacing.large).tableSegment(bottom = true)) }
+            if (ordered.isEmpty()) item(key = "table-bottom") { Box(Modifier.fillMaxWidth().height(UiSpacing.large).tableSegment(bottom = true)) }
             item(key = "table-gap") { Spacer(Modifier.height(UiSpacing.normal)) }
 
             if (error && !loading) item { Text("לא ניתן לטעון דיווחים", Modifier.semantics { liveRegion = LiveRegionMode.Polite }); AppOutlinedButton(onClick = { loading = true; error = false; retry++ }) { Text("נסה שוב") } }
-            if (!loading && !error && rows.isEmpty()) item { Text("אין דיווחים בתקופה שנבחרה") }
-            if (more && !loading && !error) item { AppOutlinedButton(onClick = { loading = true; pageCount++ }, modifier = Modifier.fillMaxWidth().heightIn(min = UiSpacing.touch)) { Text(selectedPeriod.moreLabel) } }
+            if (!loading && !error && ordered.isEmpty()) item { Text("אין דיווחים בתקופה שנבחרה") }
+            if ((more && effectiveType != 7 || weightMore) && !loading && !error) item { AppOutlinedButton(onClick = { loading = true; pageCount++ }, modifier = Modifier.fillMaxWidth().heightIn(min = UiSpacing.touch)) { Text(selectedPeriod.moreLabel) } }
     }
+    if (weightUnlocked) pendingWeight?.let { entry -> weightDialog(entry) { pendingWeight = null } }
     pendingEdit?.let { event -> editDialog(event) { pendingEdit = null } }
 }
 
@@ -139,3 +176,5 @@ private fun HistoryCells(timeWidth: androidx.compose.ui.unit.Dp, time: String, t
         Text(details, modifier = Modifier.weight(1.4f).padding(horizontal = UiSpacing.cell), style = style, color = typeColor, textAlign = TextAlign.Center)
     }
 }
+
+private data class HistoryItem(val timestamp: Long, val event: EatingEvent?, val weight: WeightEntry?)
