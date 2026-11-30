@@ -96,8 +96,7 @@ fun NavigationShell(model: CounterViewModel, route: String, drawer: DrawerState,
                     title = "LifeTrack",
                     onMenu = { scope.launch { drawer.open() } }
                 )
-                val screen = if (route == "weightInsights") MenuDestination(route, "תובנות משקל", HabitSymbol.INSIGHTS, true)
-                    else menuDestinations.firstOrNull { it.route == route && it.route != "home" }
+                val screen = menuDestinations.firstOrNull { it.route == route && it.route != "home" }
                 screen?.let { ScreenSubtitle(it) }
                 val loadingState = remember(route) { ScreenLoadingState() }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -120,7 +119,6 @@ private data class MenuDestination(val route: String, val label: String, val ico
 
 private val menuDestinations = listOf(
                     MenuDestination("home", "מסך ראשי", HabitSymbol.HOME),
-                    MenuDestination("reports", "דוחות", HabitSymbol.REPORTS),
                     MenuDestination("insights", "זיהוי מגמות ודפוסים", HabitSymbol.INSIGHTS),
                     MenuDestination("history", "היסטוריית דיווחים", HabitSymbol.HISTORY),
                     MenuDestination("weight", "מעקב משקל", HabitSymbol.WEIGHT, true),
