@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun CounterScreen(report: EatingReport, error: Boolean, increment: (EventType) -> Unit, addActivity: (ActivityKind, Int) -> Unit, addWater: (Int) -> Unit, busy: Boolean, addFood: (FoodKind, Int) -> Unit, banner: @Composable (androidx.compose.ui.unit.Dp) -> Unit, openWeight: () -> Unit) {
+fun CounterScreen(report: EatingReport, error: Boolean, increment: (EventType) -> Unit, addActivity: (ActivityKind, Int) -> Unit, addWater: (Int) -> Unit, busy: Boolean, addFood: (FoodKind, Int) -> Unit, banner: @Composable (androidx.compose.ui.unit.Dp) -> Unit, reportWeight: () -> Unit) {
     var foodKind by remember { mutableStateOf<FoodKind?>(null) }
     foodKind?.let { kind ->
         AlertDialog(onDismissRequest = { foodKind = null }, title = { Text(kind.label, style = UiTypography.sectionTitle) },
@@ -49,7 +49,7 @@ fun CounterScreen(report: EatingReport, error: Boolean, increment: (EventType) -
             HabitActionSpec("ויתרתי על הפיתוי", UiColors.avoided, HabitSymbol.AVOIDED, !busy) { increment(EventType.AVOIDED) },
             HabitActionSpec("שתיית מים", UiColors.water, HabitSymbol.WATER, !busy) { waterDialog = true },
             HabitActionSpec("פעילות אירובית", UiColors.aerobic, HabitSymbol.ACTIVITY, !busy) { activityDialog = true },
-            HabitActionSpec("דיווח משקל", UiColors.primary, HabitSymbol.WEIGHT, !busy, protected = true) { openWeight() }
+            HabitActionSpec("דיווח משקל", UiColors.primary, HabitSymbol.WEIGHT, !busy, protected = true) { reportWeight() }
         ))
         Spacer(Modifier.height(UiSpacing.homeSummaryGap))
         DailySummary(report)
