@@ -65,3 +65,27 @@ internal fun ProtectedArea(inline: Boolean = false, content: @Composable () -> U
         }, enabled = !pending, modifier = Modifier.fillMaxWidth()) { PrivacyIcon(color = LocalContentColor.current, fingerprint = true); Spacer(Modifier.width(UiSpacing.small)); Text("אימות זהות") }
     }
 }
+
+@Composable
+internal fun WeightAccess(): Pair<Boolean, () -> Unit> {
+    val activity = LocalContext.current as FragmentActivity
+    val manager = remember(activity) { AuthenticationManager(activity) }
+    val lifecycle = remember(activity) { PlatformLifecycle(activity) }
+    var unlocked by remember { mutableStateOf(false) }
+    var active by remember { mutableStateOf(true) }
+    var pending by remember { mutableStateOf(false) }
+    var request by remember { mutableStateOf<AuthenticationRequest?>(null) }
+    DisposableEffect(activity) {
+        val remove = lifecycle.observeStop { unlocked = false; pending = false; request?.cancel() }
+        onDispose { active = false; unlocked = false; request?.cancel(); remove() }
+    }
+    return unlocked to {
+        if (unlocked) unlocked = false
+        else if (!pending) {
+            pending = true
+            request = manager.authenticate { success ->
+                if (active && pending) { pending = false; unlocked = success && lifecycle.isStarted }
+            }
+        }
+    }
+}
