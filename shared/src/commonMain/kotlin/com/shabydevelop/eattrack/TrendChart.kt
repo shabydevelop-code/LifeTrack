@@ -43,7 +43,7 @@ internal fun TrendChart(series: TrendSeries) {
         "שתיית מים" -> UiColors.water
         "דיווחי ויתור" -> UiColors.avoided
         "משקל" -> UiColors.primary
-        "נשנושים לא בריאים" -> UiColors.unhealthy
+        "ארוחות לא בריאות", "נשנושים לא בריאים" -> UiColors.unhealthy
         else -> UiColors.healthy
     }
     val rawMin = if (series.bars) 0.0 else series.minimum
