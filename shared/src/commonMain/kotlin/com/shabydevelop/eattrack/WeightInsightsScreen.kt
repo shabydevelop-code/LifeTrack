@@ -8,7 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.*
 
 @Composable
-fun WeightInsightsScreen(period: Int, selectPeriod: (Int) -> Unit, load: suspend (Int) -> List<PersonalInsight>) {
+fun WeightInsightsScreen(period: Int, load: suspend (Int) -> List<PersonalInsight>) {
     var insights by remember(period) { mutableStateOf<List<PersonalInsight>>(emptyList()) }
     var loading by remember(period) { mutableStateOf(true) }
     var error by remember(period) { mutableStateOf(false) }
@@ -21,17 +21,13 @@ fun WeightInsightsScreen(period: Int, selectPeriod: (Int) -> Unit, load: suspend
         finally { loading = false }
     }
     ScreenLoading(loading, "מנתח מדידות...")
-    val scroll = androidx.compose.foundation.lazy.rememberLazyListState()
-    LazyColumn(Modifier.fillMaxSize().lazyScrollIndicator(scroll), state = scroll,
-        contentPadding = PaddingValues(UiSpacing.screen), verticalArrangement = Arrangement.spacedBy(UiSpacing.medium)) {
-        item { PeriodSelector(period, select = selectPeriod) }
-        if (!loading && error) item {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(UiSpacing.medium)) {
+        if (!loading && error) {
             Text("לא ניתן לטעון תובנות משקל", style = UiTypography.body)
             AppOutlinedButton(onClick = { loading = true; error = false; retry++ }) { Text("נסה שוב") }
-        } else if (!loading && insights.isEmpty()) item { Text("אין מדידות משקל בתקופה", style = UiTypography.body) }
+        } else if (!loading && insights.isEmpty()) { Text("אין מדידות משקל בתקופה", style = UiTypography.body) }
         else if (!loading) insights.forEach { insight ->
-            item { InsightCard(insight) }
+            InsightCard(insight)
         }
-        item { InsightDisclaimer() }
     }
 }
