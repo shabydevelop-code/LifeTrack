@@ -38,9 +38,17 @@ internal fun EatingNavigation(model: CounterViewModel, appearance: AppearanceMod
             }
         }) {
                 NavHost(navController = nav, startDestination = "home", modifier = Modifier.fillMaxSize()) {
-                    composable("home") { CounterScreen(model.report, model.error, model::increment, model::addActivity, model::addWater, model.busy, model::addFood, banner = { HomeBanner(it) }) { nav.navigate("weight") } }
+                    composable("home") {
+                        val (unlocked, toggle) = WeightAccess()
+                        CounterScreen(model.report, model.error, model::increment, model::addActivity, model::addWater, model.busy, model::addFood, banner = { HomeBanner(it) }) { toggle() }
+                        if (unlocked) AndroidWeightDialog(model, null, toggle)
+                    }
                     composable("insights") { InsightsScreen(model, PlatformDateTime::startOfDays, { timestamp -> java.util.Calendar.getInstance().apply { timeInMillis = timestamp }.get(java.util.Calendar.HOUR_OF_DAY) }, insightPeriod, { insightPeriod = it }) { ProtectedArea(inline = true) { AndroidWeightInsightsScreen(insightPeriod) } } }
-                    composable("history") { HistoryScreen(model, PlatformDateTime::date, PlatformDateTime::time) { event, dismiss -> EditEventDialog(event, model, PlatformClock, { timestamp, enabled, change -> DateTimeFields(timestamp, enabled, change) }, dismiss) } }
+                    composable("history") {
+                        val (unlocked, toggle) = WeightAccess()
+                        val (load, _) = WeightOperations(model)
+                        HistoryScreen(model, PlatformDateTime::date, PlatformDateTime::time, unlocked, toggle, load, ::editableWeightKg,
+                            { entry, dismiss -> AndroidWeightDialog(model, entry, dismiss) }) { event, dismiss -> EditEventDialog(event, model, PlatformClock, { timestamp, enabled, change -> DateTimeFields(timestamp, enabled, change) }, dismiss) } }
                     composable("about") { AboutScreen(version) {
                         androidx.compose.foundation.Image(
                             painter = androidx.compose.ui.res.painterResource(R.drawable.lifetrack_logo),
@@ -52,7 +60,6 @@ internal fun EatingNavigation(model: CounterViewModel, appearance: AppearanceMod
                         val authenticator = remember(context) { AuthenticationManager(context as androidx.fragment.app.FragmentActivity) }
                         SettingsScreen(model, appearance, changeAppearance, authenticator)
                     }
-                    composable("weight") { ProtectedArea { AndroidWeightScreen(model) } }
                 }
                 // Register after NavHost so the open drawer takes precedence over navigation.
                 BackHandler(drawer.currentValue == DrawerValue.Open || drawer.targetValue == DrawerValue.Open) {
