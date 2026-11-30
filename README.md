@@ -84,7 +84,7 @@ python C:\yossi\ChatGpt\LifeTrack\load_test.py RETRY
 
 RETRY verifies the device, backup hash and unchanged original database before installing the existing test copy. Binary transfer uses ADB push, followed by hash verification. If RETRY is not recognized, the local script is outdated. Do not bypass a verification failure.
 
-After successful installation, open the app and test startup, daily/weekly/monthly/total reports, pagination, history filters and editing, personal insights, weight history and weight insights. Do not enter real reports during the test; all test-session changes will be discarded.
+After successful installation, open the app and test startup, daily/weekly/monthly/total trends, history pagination, filters and editing, weight history and protected weight trends. Do not enter real reports during the test; all test-session changes will be discarded.
 
 Restore the original database:
 
