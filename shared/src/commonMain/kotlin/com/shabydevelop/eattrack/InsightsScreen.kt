@@ -8,7 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.*
 
 @Composable
-fun InsightsScreen(model: CounterViewModel, startOfDays: (Int) -> Long, hour: (Long) -> Int, period: Int, selectPeriod: (Int) -> Unit, openWeightInsights: () -> Unit) {
+fun InsightsScreen(model: CounterViewModel, startOfDays: (Int) -> Long, hour: (Long) -> Int, period: Int, selectPeriod: (Int) -> Unit, weightInsights: @Composable () -> Unit) {
     var insights by remember(period) { mutableStateOf<List<PersonalInsight>>(emptyList()) }
     var loading by remember(period) { mutableStateOf(true) }
     var error by remember(period) { mutableStateOf(false) }
@@ -33,12 +33,7 @@ fun InsightsScreen(model: CounterViewModel, startOfDays: (Int) -> Long, hour: (L
         else if (!loading) insights.forEach { insight ->
             item { InsightCard(insight) }
         }
-        item {
-            HabitActions(listOf(
-                HabitActionSpec("תובנות משקל", UiColors.primary, HabitSymbol.WEIGHT,
-                    enabled = true, protected = true, onClick = openWeightInsights)
-            ))
-        }
+        item { weightInsights() }
         item { InsightDisclaimer() }
     }
 }
