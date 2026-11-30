@@ -8,7 +8,7 @@ object WeightInsightEngine {
 
     fun analyze(entries: List<WeightEntry>, day: (Long) -> String, period: ReportPeriod, kg: (Int) -> String): List<PersonalInsight> {
         val ordered = entries.sortedWith(compareBy<WeightEntry> { it.timestamp }.thenBy { it.id })
-        if (period == ReportPeriod.DAILY) {
+        if (period == ReportPeriod.DAILY || ordered.map { day(it.timestamp) }.distinct().size == 1) {
             if (ordered.isEmpty()) return emptyList()
             val values = ordered.map { it.grams / 1000.0 }
             val positions = ordered.map { (it.timestamp - ordered.first().timestamp) / 86400000.0 }
@@ -19,7 +19,6 @@ object WeightInsightEngine {
         }
         val daily = ordered.groupBy { day(it.timestamp) }.values.map { it.last() }
         if (daily.isEmpty()) return emptyList()
-        if (daily.size == 1) return listOf(PersonalInsight("מדידה אחרונה", "", "${kg(daily.last().grams)} ק״ג", InsightKind.WEIGHT))
         val firstTime = daily.first().timestamp
         val positions = daily.map { (it.timestamp-firstTime)/86400000.0 }
         val values = daily.map { it.grams/1000.0 }
