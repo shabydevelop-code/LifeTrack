@@ -42,7 +42,7 @@ fun SettingsScreen(model: CounterViewModel, appearance: AppearanceMode, changeAp
                 if (active) { pending = false; confirm = success }
             }
         }, enabled = !pending && !model.busy && model.count > 0,
-            modifier = Modifier.fillMaxWidth().heightIn(min = UiSpacing.touch)) { PrivacyIcon(LocalContentColor.current); Spacer(Modifier.width(UiSpacing.small)); Text("מחיקת היסטוריית דיווחים", style = UiTypography.primaryAction) }
+            modifier = Modifier.fillMaxWidth().heightIn(min = UiSpacing.touch)) { PrivacyIcon(LocalContentColor.current, fingerprint = true); Spacer(Modifier.width(UiSpacing.small)); Text("מחיקת היסטוריית דיווחים", style = UiTypography.primaryAction) }
         if (model.error) Text("לא ניתן לעדכן את הנתונים", color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     }
     if (confirm) AlertDialog(onDismissRequest = { confirm = false },
