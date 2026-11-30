@@ -12,7 +12,7 @@ object WeightInsightEngine {
             if (ordered.isEmpty()) return emptyList()
             val values = ordered.map { it.grams / 1000.0 }
             val positions = ordered.map { (it.timestamp - ordered.first().timestamp) / 86400000.0 }
-            return listOf(PersonalInsight("משקל היום", "", kind = InsightKind.WEIGHT,
+            return listOf(PersonalInsight("משקל", "", kind = InsightKind.WEIGHT,
                 trend = TrendSeries(values, ordered.map { insightDate(it.timestamp, true) }, "ק״ג", "משקל",
                     maximum = ceil(values.maxOrNull()!!) + 1,
                     positions = positions, minimum = (floor(values.minOrNull()!!) - 1).coerceAtLeast(0.0), weight = true)))
@@ -48,7 +48,7 @@ object WeightInsightEngine {
             TrendDirection.VARIABLE -> "נרשמו תנודות במשקל ללא מגמת שינוי עקבית."
             else -> null
         }
-        return listOf(PersonalInsight("מגמת משקל", "", kind = InsightKind.WEIGHT, trend = TrendSeries(chartValues, chartGroups.map { group ->
+        return listOf(PersonalInsight("משקל", "", kind = InsightKind.WEIGHT, trend = TrendSeries(chartValues, chartGroups.map { group ->
             val first = insightDate(group.first().timestamp)
             val last = insightDate(group.last().timestamp)
             if (first == last) first else "$first – $last (ממוצע)"
