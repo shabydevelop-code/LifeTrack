@@ -71,6 +71,7 @@ internal object TrendInsightEngine {
         if (selected.isEmpty()) return emptyList()
         val metrics = listOf(
             Metric("ארוחות בריאות", "דיווחים", InsightKind.FOOD, { it.type.isFood && it.foodKind == FoodKind.MEAL && it.classifiedType == EventType.HEALTHY }),
+            Metric("ארוחות לא בריאות", "דיווחים", InsightKind.FOOD, { it.type.isFood && it.foodKind == FoodKind.MEAL && it.classifiedType == EventType.UNHEALTHY }),
             Metric("נשנושים בריאים", "דיווחים", InsightKind.SNACK, { it.type.isFood && it.foodKind == FoodKind.SNACK && it.classifiedType == EventType.HEALTHY }),
             Metric("נשנושים לא בריאים", "דיווחים", InsightKind.SNACK, { it.type.isFood && it.foodKind == FoodKind.SNACK && it.classifiedType == EventType.UNHEALTHY }),
             Metric("פעילות אירובית", "דק׳", InsightKind.GENERAL, { it.type == EventType.AEROBIC }, { it.minutes.toDouble() }),
