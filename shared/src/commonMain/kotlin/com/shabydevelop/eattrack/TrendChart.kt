@@ -122,6 +122,7 @@ internal fun TrendChart(series: TrendSeries) {
                 return@Canvas
             }
             val path = Path()
+            val pointCount = series.values.count { it != null }
             var previous: Offset? = null
             series.values.forEachIndexed { i, v ->
                 if (v == null) {
@@ -130,6 +131,7 @@ internal fun TrendChart(series: TrendSeries) {
                     val p = point(i,v)
                     val old = previous
                     if (old == null) path.moveTo(p.x,p.y)
+                    else if (pointCount == 2) path.lineTo(p.x, p.y)
                     else {
                         val middle = (old.x+p.x)/2
                         path.cubicTo(middle,old.y,middle,p.y,p.x,p.y)
@@ -145,7 +147,7 @@ internal fun TrendChart(series: TrendSeries) {
                         drawCircle(color.copy(alpha = .20f), radius = 10.dp.toPx(), center = center)
                         drawCircle(color, radius = 7.dp.toPx(), center = center)
                         drawCircle(selectionOutline, radius = 7.dp.toPx(), center = center, style = Stroke(2.dp.toPx()))
-                    } else drawCircle(color, radius = 3.dp.toPx(), center = center)
+                    } else drawCircle(if (v == 0.0 && !series.weight) Color.Gray else color, radius = if (pointCount == 1) 5.dp.toPx() else 3.dp.toPx(), center = center)
                 }
             }
         }
