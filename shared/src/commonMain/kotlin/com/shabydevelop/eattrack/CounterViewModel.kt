@@ -158,9 +158,6 @@ class CounterViewModel(private val repository: EatingDataSource, private val clo
     }
     fun reset() = mutate { repository.reset(); "ההיסטוריה נמחקה" }
 
-    suspend fun reportPage(days: Int?, offset: Int): EatingReport =
-        mutex.withLock { withContext(ioDispatcher) { repository.reportPage(days, offset) } }
-
     suspend fun historyPage(days: Int?, type: EventType?, before: EatingEvent?): HistoryPage =
         withContext(ioDispatcher) { repository.historyPage(days, type, before) }
 
