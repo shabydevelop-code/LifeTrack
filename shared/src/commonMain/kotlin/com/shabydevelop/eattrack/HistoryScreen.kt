@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
 
 @Composable
 fun HistoryScreen(model: CounterViewModel, formatDate: (Long) -> String, formatTime: (Long) -> String, weightUnlocked: Boolean, toggleWeight: () -> Unit, loadWeight: suspend (Int, WeightEntry?) -> WeightPage, formatWeight: (Int) -> String, weightDialog: @Composable (WeightEntry, () -> Unit) -> Unit, editDialog: @Composable (EatingEvent, () -> Unit) -> Unit) {
@@ -52,7 +51,7 @@ fun HistoryScreen(model: CounterViewModel, formatDate: (Long) -> String, formatT
                 6 -> model.foodHistoryPage(limit, null, before)
                 else -> model.historyPage(limit, eventType, before)
             }
-            val collected = if (pageCount == 1) mutableListOf() else rows.toMutableList()
+            val collected = mutableListOf<EatingEvent>()
             var cursor = collected.lastOrNull()
             do {
                 val page = fetch(days, cursor)
@@ -83,7 +82,7 @@ fun HistoryScreen(model: CounterViewModel, formatDate: (Long) -> String, formatT
     }
     val combined = (if (effectiveType == 7) emptyList() else rows.map { HistoryItem(it.timestamp, it, null) }) +
         (if (weightUnlocked && effectiveType in listOf(0, 7)) weights.map { HistoryItem(it.timestamp, null, it) } else emptyList())
-    val ordered = combined.sortedWith(compareByDescending<HistoryItem> { formatDate(it.timestamp).let { _ -> it.timestamp - it.timestamp % 86400000L } }.thenBy { it.timestamp })
+    val ordered = combined.groupBy { formatDate(it.timestamp) }.values.sortedByDescending { group -> group.maxOf { it.timestamp } }.flatMap { group -> group.sortedBy { it.timestamp } }
     ScreenLoading(loading)
     val scrollState = androidx.compose.foundation.lazy.rememberLazyListState()
     val measurer = rememberTextMeasurer()
