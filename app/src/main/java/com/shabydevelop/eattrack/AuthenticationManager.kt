@@ -36,11 +36,11 @@ internal class ProtectedSessionViewModel : androidx.lifecycle.ViewModel() {
 }
 
 @Composable
-internal fun ProtectedArea(content: @Composable () -> Unit) {
+internal fun ProtectedArea(inline: Boolean = false, content: @Composable () -> Unit) {
     val activity = LocalContext.current as FragmentActivity
     val manager = remember(activity) { AuthenticationManager(activity) }
     val lifecycle = remember(activity) { PlatformLifecycle(activity) }
-    val session: ProtectedSessionViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
+    val session = remember { ProtectedSessionViewModel() }
     var pending by remember { mutableStateOf(false) }
     var prompt by remember { mutableStateOf<AuthenticationRequest?>(null) }
     var active by remember { mutableStateOf(true) }
@@ -48,14 +48,14 @@ internal fun ProtectedArea(content: @Composable () -> Unit) {
         val removeObserver = lifecycle.observeStop { session.lock() }
         onDispose {
             active = false
-            if (!lifecycle.isChangingConfiguration) session.lock()
+            session.lock()
             removeObserver()
             prompt?.cancel()
         }
     }
-    if (session.unlocked) content() else Column(Modifier.fillMaxSize().padding(UiSpacing.screen),
+    if (session.unlocked) content() else Column((if (inline) Modifier.fillMaxWidth() else Modifier.fillMaxSize()).padding(UiSpacing.screen),
         verticalArrangement = Arrangement.spacedBy(UiSpacing.normal)) {
-        Text("אזור אישי מוגן", style = UiTypography.sectionTitle)
+        Text(if (inline) "מגמות משקל — אזור מוגן" else "אזור אישי מוגן", style = UiTypography.sectionTitle)
         Text("יש לאמת את הזהות באמצעות נעילת המכשיר.")
         AppOutlinedButton(onClick = {
             pending = true
