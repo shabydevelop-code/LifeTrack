@@ -46,7 +46,7 @@ fun InsightsScreen(model: CounterViewModel, startOfDays: (Int) -> Long, hour: (L
                 { ReportTypeSelector(effectiveType, weightUnlocked) { type = it } }
             )
         }
-        item { WeightVisibilityButton(weightUnlocked, toggleWeight, "הצגת מגמות משקל", "הסתרת מגמות משקל") }
+        item { WeightVisibilityButton(weightUnlocked, toggleWeight, "הצגת משקל", "הסתרת משקל") }
         if (!loading && error) item {
             Text("לא ניתן לטעון תובנות", style = UiTypography.body, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             AppOutlinedButton(onClick = { loading = true; error = false; retry++ }) { Text("נסה שוב", style = UiTypography.secondaryAction) }
