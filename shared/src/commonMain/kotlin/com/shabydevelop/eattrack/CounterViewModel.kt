@@ -9,6 +9,10 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+enum class ReportAction(val message: String) {
+    ADD("הדיווח נשמר"), UPDATE("הדיווח עודכן"), DELETE("הדיווח נמחק"), UNDO("הדיווח בוטל")
+}
+
 class CounterViewModel(private val repository: EatingDataSource, private val clock: AppClock, private val ioDispatcher: kotlinx.coroutines.CoroutineDispatcher) : ViewModel() {
     private val mutex = Mutex()
     var report by mutableStateOf(EatingReport())
@@ -33,6 +37,13 @@ class CounterViewModel(private val repository: EatingDataSource, private val clo
         feedbackType = null
         feedback = message
         successSequence++
+    }
+    fun undoExternal(action: suspend () -> Unit) {
+        externalUndo = null
+        viewModelScope.launch {
+            try { action(); publishFeedback(ReportAction.UNDO.message) }
+            catch (e: RepositoryFailure) { publishFailure() }
+        }
     }
     fun publishFailure() { externalUndo = null; feedbackUndoId = null; failureSequence++ }
     var failureSequence by mutableLongStateOf(0L)
@@ -89,12 +100,12 @@ class CounterViewModel(private val repository: EatingDataSource, private val clo
     fun addActivity(kind: ActivityKind, minutes: Int) = mutate(EventType.AEROBIC) {
         addedEventId = repository.addEvent(EventType.AEROBIC, kind, minutes)
         withContext(Dispatchers.Main) { celebrate(EventType.AEROBIC) }
-        "הפעילות נשמרה"
+        ReportAction.ADD.message
     }
     fun addWater(milliliters: Int) = mutate(EventType.WATER) {
         addedEventId = repository.addEvent(EventType.WATER, milliliters = milliliters)
         withContext(Dispatchers.Main) { celebrate(EventType.WATER) }
-        "דיווח שתיית מים נשמר"
+        ReportAction.ADD.message
     }
     fun addFood(kind: FoodKind, percent: Int) = mutate(if (percent == 100) EventType.HEALTHY else EventType.UNHEALTHY) {
         val id = repository.addFood(kind, percent)
@@ -103,7 +114,7 @@ class CounterViewModel(private val repository: EatingDataSource, private val clo
             if (percent == 100) celebrate(EventType.HEALTHY)
             else { pendingReasonType = EventType.UNHEALTHY; pendingReasonId = id; reasonError = false }
         }
-        "דיווח ${kind.label} נשמר"
+        ReportAction.ADD.message
     }
     fun increment(type: EventType) {
         if (type == EventType.AEROBIC || type == EventType.WATER) return
@@ -117,7 +128,7 @@ class CounterViewModel(private val repository: EatingDataSource, private val clo
                 if (type == EventType.HEALTHY) celebrate(type)
                 else { pendingReasonType = type; pendingReasonId = id; reasonError = false }
             }
-            "דיווח ${type.label} נשמר"
+            ReportAction.ADD.message
         }
     }
     fun updateEvent(event: EatingEvent, completed: (Boolean) -> Unit) {
@@ -130,7 +141,7 @@ class CounterViewModel(private val repository: EatingDataSource, private val clo
                 mutex.withLock {
                     withContext(ioDispatcher) { repository.updateEvent(event) }
                     feedbackType = event.type
-                    feedback = "הדיווח עודכן"
+                    feedback = ReportAction.UPDATE.message
                     successSequence++
                     try {
                         report = withContext(ioDispatcher) { repository.report() }
@@ -144,17 +155,17 @@ class CounterViewModel(private val repository: EatingDataSource, private val clo
     }
     fun deleteEvent(id: Long) = mutate {
         if (!repository.deleteEvent(id)) throw RepositoryFailure("Report not found")
-        "הדיווח נמחק"
+        ReportAction.DELETE.message
     }
     fun undoFeedback(id: Long) {
         if (busy || feedbackUndoId != id) return
         mutate {
             if (!repository.deleteEvent(id)) throw RepositoryFailure("Report not found")
-            "הדיווח בוטל"
+            ReportAction.UNDO.message
         }
     }
     fun undo() = mutate {
-        if (repository.undoLast()) "הדיווח האחרון בוטל" else "אין דיווח לביטול"
+        if (repository.undoLast()) ReportAction.UNDO.message else "אין דיווח לביטול"
     }
     fun reset() = mutate { repository.reset(); "ההיסטוריה נמחקה" }
 
