@@ -103,8 +103,10 @@ fun HistoryScreen(model: CounterViewModel, formatDate: (Long) -> String, formatT
             }
         }
         AdaptiveActionPair(filters, types)
+        Spacer(Modifier.height(UiSpacing.normal))
         AppOutlinedButton(onClick = toggleWeight, modifier = Modifier.fillMaxWidth()) {
             PrivacyIcon(color = LocalContentColor.current, fingerprint = !weightUnlocked)
+            Spacer(Modifier.width(UiSpacing.small))
             Text(if (weightUnlocked) "הסתרת מדידות משקל" else "הצגת מדידות משקל")
         }
         Spacer(Modifier.height(UiSpacing.normal))
