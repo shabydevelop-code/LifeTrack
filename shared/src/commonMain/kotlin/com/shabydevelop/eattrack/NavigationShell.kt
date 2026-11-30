@@ -118,7 +118,7 @@ fun NavigationShell(model: CounterViewModel, route: String, drawer: DrawerState,
 private data class MenuDestination(val route: String, val label: String, val icon: HabitSymbol)
 
 private val menuDestinations = listOf(
-                    MenuDestination("home", "מסך ראשי", HabitSymbol.HOME),
+                    MenuDestination("home", "דף הבית", HabitSymbol.HOME),
                     MenuDestination("insights", "דוחות ותובנות", HabitSymbol.INSIGHTS),
                     MenuDestination("history", "היסטוריית דיווחים", HabitSymbol.HISTORY),
                     MenuDestination("settings", "הגדרות", HabitSymbol.SETTINGS),
