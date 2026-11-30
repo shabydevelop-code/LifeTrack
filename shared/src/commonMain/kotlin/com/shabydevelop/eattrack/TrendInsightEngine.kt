@@ -114,7 +114,7 @@ internal object TrendInsightEngine {
                     if (first == last) first else "$first – $last"
                 }
             }
-            val bars = daily || metric.kind == InsightKind.GENERAL || values.size < 2
+            val bars = false
             val bucket = when {
                 daily -> "כל עמודה: דיווח"
                 calendar.isNotEmpty() -> "כל עמודה: חודש (החודש הנוכחי חלקי)"
