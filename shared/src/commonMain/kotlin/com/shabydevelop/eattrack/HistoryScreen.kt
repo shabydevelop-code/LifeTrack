@@ -87,10 +87,10 @@ fun HistoryScreen(model: CounterViewModel, formatDate: (Long) -> String, formatT
     val scrollState = androidx.compose.foundation.lazy.rememberLazyListState()
     val measurer = rememberTextMeasurer()
     val timeWidth = with(LocalDensity.current) {
-        measurer.measure("88:88", style = UiTypography.tableCell).size.width.toDp() + UiSpacing.normal
-    }.coerceAtLeast(UiSpacing.touch)
+        measurer.measure("88:88", style = UiTypography.tableCell).size.width.toDp() + UiSpacing.small
+    }
     LazyColumn(Modifier.fillMaxSize().lazyScrollIndicator(scrollState), state = scrollState,
-        contentPadding = PaddingValues(UiSpacing.screen)) {
+        contentPadding = PaddingValues(horizontal = UiSpacing.small, vertical = UiSpacing.screen)) {
         item(key = "filters") {
         val filters: @Composable () -> Unit = {
             PeriodSelector(period) {
@@ -131,11 +131,12 @@ fun HistoryScreen(model: CounterViewModel, formatDate: (Long) -> String, formatT
                 val displayType = when {
                     event.type.isFood -> event.foodKind?.label ?: "אכילה"
                     event.type == EventType.AVOIDED -> "ויתור על פיתוי"
+                    event.type == EventType.AEROBIC -> event.activity?.label ?: "אירובית"
                     else -> event.type.label
                 }
                 val details = when {
                     event.type.isFood -> event.foodKind.healthLabel(event.classifiedType == EventType.HEALTHY)
-                    event.type == EventType.AEROBIC -> "${event.activity?.label ?: ""} · ${event.minutes} דקות"
+                    event.type == EventType.AEROBIC -> "${event.minutes} דקות"
                     event.type == EventType.WATER -> "${event.milliliters} מ״ל"
                     else -> ""
                 }
@@ -169,8 +170,8 @@ private fun HistoryCells(timeWidth: androidx.compose.ui.unit.Dp, time: String, t
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Text(time, modifier = Modifier.width(timeWidth), style = if (heading) style else style.copy(textDirection = TextDirection.Ltr),
             color = if (heading) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center, softWrap = false, maxLines = 1)
-        Text(type, modifier = Modifier.weight(1f).padding(horizontal = UiSpacing.cell), style = style, color = typeColor, textAlign = TextAlign.Center)
-        Text(details, modifier = Modifier.weight(1.4f).padding(horizontal = UiSpacing.cell), style = style, color = typeColor, textAlign = TextAlign.Center)
+        Text(type, modifier = Modifier.weight(1.6f).padding(horizontal = 2.dp), style = style, color = typeColor, textAlign = TextAlign.Center)
+        Text(details, modifier = Modifier.weight(1f).padding(horizontal = 2.dp), style = style, color = typeColor, textAlign = TextAlign.Center)
     }
 }
 
