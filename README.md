@@ -12,7 +12,7 @@ Local lifestyle tracker for Android, built with Kotlin Multiplatform and Compose
 | `shared/src/androidUnitTest` | Shared logic JVM tests |
 | `app/src/test` | JUnit and Robolectric repository, SQLite and precision regression tests |
 
-Platform services are injected into shared code through interfaces and callbacks. Weight screen state is currently managed within the shared composable; exact decimal conversion is supplied by the Android adapter. Data remains local in `eattrack.db`; weights are stored as integer grams. Preserve existing data through explicit schema migrations.
+Platform services are injected into shared code through interfaces and callbacks. Weight entry uses a protected dialog; weight history is integrated into the authenticated general history table, and weight trends are protected within the trends screen. Exact decimal conversion is supplied by the Android adapter. Data remains local in `eattrack.db`; weights are stored as integer grams. Preserve existing data through explicit schema migrations.
 
 ## Build and tests
 
