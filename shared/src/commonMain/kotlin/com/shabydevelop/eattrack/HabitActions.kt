@@ -68,7 +68,7 @@ private fun HabitAction(action: HabitActionSpec, modifier: Modifier) {
             }
             if (action.protected) {
                 Box(Modifier.align(Alignment.TopEnd)) {
-                    HabitIcon(HabitSymbol.LOCK, LocalContentColor.current, 16.dp)
+                    PrivacyIcon(LocalContentColor.current, fingerprint = true, iconSize = 16.dp)
                 }
             }
         }
