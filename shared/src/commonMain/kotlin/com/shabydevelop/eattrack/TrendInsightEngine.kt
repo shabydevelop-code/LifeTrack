@@ -74,9 +74,9 @@ internal object TrendInsightEngine {
             Metric("ארוחות לא בריאות", "דיווחים", InsightKind.FOOD, { it.type.isFood && it.foodKind == FoodKind.MEAL && it.classifiedType == EventType.UNHEALTHY }),
             Metric("נשנושים בריאים", "דיווחים", InsightKind.SNACK, { it.type.isFood && it.foodKind == FoodKind.SNACK && it.classifiedType == EventType.HEALTHY }),
             Metric("נשנושים לא בריאים", "דיווחים", InsightKind.SNACK, { it.type.isFood && it.foodKind == FoodKind.SNACK && it.classifiedType == EventType.UNHEALTHY }),
-            Metric("דיווחי ויתור", "דיווחים", InsightKind.AVOIDED, { it.type == EventType.AVOIDED }),
-            Metric("שתיית מים", "מ״ל", InsightKind.GENERAL, { it.type == EventType.WATER }, { it.milliliters.toDouble() }),
-            Metric("פעילות אירובית", "דק׳", InsightKind.GENERAL, { it.type == EventType.AEROBIC }, { it.minutes.toDouble() })
+            Metric(EventType.AVOIDED.label, "דיווחים", InsightKind.AVOIDED, { it.type == EventType.AVOIDED }),
+            Metric(EventType.WATER.label, "מ״ל", InsightKind.GENERAL, { it.type == EventType.WATER }, { it.milliliters.toDouble() }),
+            Metric(EventType.AEROBIC.label, "דק׳", InsightKind.GENERAL, { it.type == EventType.AEROBIC }, { it.minutes.toDouble() })
         )
         val daily = period == ReportPeriod.DAILY
         val observedSpan = run {
