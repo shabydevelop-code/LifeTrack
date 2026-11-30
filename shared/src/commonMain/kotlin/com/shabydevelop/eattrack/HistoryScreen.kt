@@ -109,7 +109,7 @@ fun HistoryScreen(model: CounterViewModel, formatDate: (Long) -> String, formatT
                 }
                 EditableTableRow(enabled = !model.busy, onEdit = { pendingEdit = event }) {
                 HistoryCells(timeWidth, time, displayType, details.ifEmpty { "—" },
-                    typeColor = when (event.classifiedType) { EventType.HEALTHY -> reportColors[0]; EventType.UNHEALTHY -> reportColors[1]; EventType.AVOIDED -> reportColors[2]; EventType.AEROBIC -> UiColors.aerobic; EventType.WATER -> UiColors.water },
+                    typeColor = when (event.classifiedType) { EventType.HEALTHY -> UiColors.healthy; EventType.UNHEALTHY -> UiColors.unhealthy; EventType.AVOIDED -> UiColors.avoided; EventType.AEROBIC -> UiColors.aerobic; EventType.WATER -> UiColors.water },
                     modifier = Modifier.weight(1f).clearAndSetSemantics {
                         contentDescription = "$date, שעה $time, $displayType, " + if (details.isEmpty()) "ללא פרטים נוספים" else "פרטים: $details"
                     })
