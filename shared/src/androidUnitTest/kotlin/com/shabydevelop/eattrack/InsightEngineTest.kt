@@ -59,7 +59,7 @@ class InsightEngineTest {
             EatingEvent(4, 140, EventType.AVOIDED)
         )
         val result = TrendInsightEngine.analyze(events, ReportPeriod.DAILY, 180, { 200L-it*100L }) { 12 }
-        assertEquals(listOf("ארוחות בריאות", "ארוחות לא בריאות", "נשנושים לא בריאים", "דיווחי ויתור"), result.map { it.title })
+        assertEquals(listOf("ארוחות בריאות", "ארוחות לא בריאות", "נשנושים לא בריאים", EventType.AVOIDED.label), result.map { it.title })
         assertEquals(listOf(1.0), result[1].trend!!.values)
     }
     @Test fun calendarBucketsIncludeEmptyMonths() {
