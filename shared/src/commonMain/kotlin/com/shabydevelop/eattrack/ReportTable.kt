@@ -19,8 +19,6 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
-val reportLabels = listOf("בריאה", "לא בריאה", "ויתור")
-val reportColors get() = listOf(UiColors.healthy, UiColors.unhealthy, UiColors.avoided)
 @Composable
 fun TableLine(weights: List<Float>, modifier: Modifier = Modifier, cell: @Composable (Int) -> Unit) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -77,59 +75,6 @@ fun TableHeading(labels: List<String>, weights: List<Float>) {
 @Composable
 fun MetricValue(value: String, color: Color, modifier: Modifier = Modifier) {
     Text(value, modifier = modifier, color = metricTextColor(value, color), style = UiTypography.tableCell, textAlign = TextAlign.Center)
-}
-
-private val periodWeights = listOf(1.15f, 0.8f, 1.35f, 0.8f, 1.35f, 0.7f)
-private val datedWeights = listOf(1.85f, 0.8f, 1.35f, 0.8f, 1.35f, 0.8f)
-
-@Composable
-fun PeriodTableHeading(firstLabel: String, modifier: Modifier = Modifier) {
-    val dated = firstLabel == "תאריך"
-    val weights = if (dated) datedWeights else periodWeights
-        Column(modifier.fillMaxWidth().tableHeaderBackground().clearAndSetSemantics {
-            heading()
-            contentDescription = "$firstLabel, ארוחות: בריא ולא בריא, נשנושים: בריא ולא בריא, ויתור"
-        }) {
-            TableLine(listOf(weights[0], weights[1] + weights[2], weights[3] + weights[4], weights[5]), Modifier.padding(top = UiSpacing.normal, bottom = UiSpacing.small)) { i ->
-                TableHeaderText(listOf(firstLabel, "ארוחות", "נשנושים", "ויתור")[i], textAlign = if (i == 0) TextAlign.Start else TextAlign.Center)
-            }
-            TableLine(weights, Modifier.padding(bottom = UiSpacing.normal)) { i ->
-                if (i in 1..4) TableHeaderText(if (i % 2 == 1) "בריא" else "לא\u00A0בריא", textAlign = TextAlign.Center)
-            }
-        }
-
-}
-
-@Composable
-fun PeriodTableRow(row: PeriodRow, showRanges: Boolean, firstLabel: String = "תקופה", modifier: Modifier = Modifier, isToday: Boolean = false) {
-    val dated = firstLabel == "תאריך"
-    val weights = if (dated) datedWeights else periodWeights
-    val labels = listOf(firstLabel, "ארוחות בריאות", "ארוחות לא בריאות", "נשנושים בריאים", "נשנושים לא בריאים", "ויתור")
-    val colors = listOf(UiColors.healthy, UiColors.unhealthy, UiColors.healthy, UiColors.unhealthy, UiColors.avoided)
-    Column(modifier.fillMaxWidth()) {
-            val food = row.food
-            val values = listOf(food.meals.healthyCount, food.meals.unhealthyCount, food.snacks.healthyCount, food.snacks.unhealthyCount, row.counts[2])
-            HorizontalDivider()
-            TableLine(weights, Modifier.then(if (isToday) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)) else Modifier).padding(vertical = if (dated) UiSpacing.small else UiSpacing.normal).clearAndSetSemantics {
-                contentDescription = (if (isToday) "היום, " else "") + row.label + (if (showRanges) ", " + row.range else "") + ", " +
-                    values.mapIndexed { index, value -> "${labels[index + 1]}: $value" }.joinToString(", ")
-            }) { i ->
-                if (i == 0) Column {
-                    Text(row.label, style = UiTypography.tableCell)
-                    if (showRanges) Text(row.range, style = UiTypography.supporting)
-
-                } else MetricValue(values[i - 1].toString(), colors[i - 1])
-            }
-
-    }
-}
-
-@Composable
-fun PeriodTable(rows: List<PeriodRow>, showRanges: Boolean, firstLabel: String = "תקופה") {
-    TableFrame {
-        PeriodTableHeading(firstLabel)
-        rows.forEach { PeriodTableRow(it, showRanges, firstLabel) }
-    }
 }
 
 private data class DailySummaryRow(val label: String, val value: String, val color: Color, val unhealthy: String? = null)
