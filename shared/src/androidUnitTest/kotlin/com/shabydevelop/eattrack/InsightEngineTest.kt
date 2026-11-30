@@ -51,6 +51,17 @@ class InsightEngineTest {
         assertEquals(listOf(1.0,null,1.0), series.values)
         assertFalse(series.bars)
     }
+    @Test fun unhealthyMealsAppearSeparatelyInTrendOrder() {
+        val events = listOf(
+            EatingEvent(1, 110, EventType.HEALTHY, foodKind = FoodKind.MEAL),
+            EatingEvent(2, 120, EventType.UNHEALTHY, foodKind = FoodKind.MEAL),
+            EatingEvent(3, 130, EventType.UNHEALTHY, foodKind = FoodKind.SNACK),
+            EatingEvent(4, 140, EventType.AVOIDED)
+        )
+        val result = TrendInsightEngine.analyze(events, ReportPeriod.DAILY, 180, { 200L-it*100L }) { 12 }
+        assertEquals(listOf("ארוחות בריאות", "ארוחות לא בריאות", "נשנושים לא בריאים", "דיווחי ויתור"), result.map { it.title })
+        assertEquals(listOf(1.0), result[1].trend!!.values)
+    }
     @Test fun calendarBucketsIncludeEmptyMonths() {
         fun date(month: Int, day: Int): Long = java.util.Calendar.getInstance().apply {
             clear(); set(2026, month, day)
