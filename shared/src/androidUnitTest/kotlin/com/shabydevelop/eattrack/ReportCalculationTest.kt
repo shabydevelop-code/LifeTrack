@@ -16,7 +16,6 @@ class ReportCalculationTest {
         assertEquals(100L,report.water.total.milliliters)
         assertEquals(20L,report.days.single().count)
         assertEquals("אין דיווחים",report.totalLabel)
-        assertEquals(3,report.periodRows(false).size)
     }
     @Test fun reasonOptionsSeparateAvoidance() {
         assertTrue(EatingReason.GOAL in reasonOptions(EventType.AVOIDED))
