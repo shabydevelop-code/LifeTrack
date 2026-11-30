@@ -1,21 +1,23 @@
 package com.shabydevelop.eattrack
 
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.util.Locale
+import kotlinx.coroutines.launch
 
 @Composable
-internal fun AndroidWeightScreen(model: CounterViewModel) {
+internal fun WeightOperations(model: CounterViewModel): Pair<suspend (Int, WeightEntry?) -> WeightPage, suspend ((WeightDataSource) -> Unit) -> Unit> {
     val context = LocalContext.current.applicationContext
-    WeightScreen(PlatformClock, { period, cursor, action ->
-        withContext(Dispatchers.IO) {
-            databaseOperation { WeightRepository(context).use { repo -> action(repo); repo.page(period, cursor) to repo.summary() } }
-        }
-    }, PlatformDateTime::dateTime,
-        { grams -> String.format(Locale.getDefault(), "%.1f", grams / 1000.0) },
-        ::editableWeightKg,
-        ::parseWeightGrams,
-        { timestamp, change -> DateTimeFields(timestamp, change = change) }, model::publishFeedback, model::publishFailure)
+    return Pair(
+        { days, cursor -> withContext(Dispatchers.IO) { databaseOperation { WeightRepository(context).use { it.page(days, cursor) } } } },
+        { action -> withContext(Dispatchers.IO) { databaseOperation { WeightRepository(context).use { action(it) } } }; model.publishFeedback("השקילה נשמרה", null) }
+    )
+}
+
+@Composable
+internal fun AndroidWeightDialog(model: CounterViewModel, entry: WeightEntry?, dismiss: () -> Unit) {
+    val (_, mutate) = WeightOperations(model)
+    WeightEntryDialog(entry, PlatformClock, ::editableWeightKg, ::parseWeightGrams,
+        { timestamp, change -> DateTimeFields(timestamp, change = change) }, mutate, model::publishFailure, dismiss)
 }
