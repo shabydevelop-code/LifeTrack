@@ -130,7 +130,7 @@ fun HistoryScreen(model: CounterViewModel, formatDate: (Long) -> String, formatT
                 } else if (event != null) {
                 val displayType = when {
                     event.type.isFood -> event.foodKind?.label ?: "אכילה"
-                    event.type == EventType.AVOIDED -> "ויתור"
+                    event.type == EventType.AVOIDED -> "ויתור על פיתוי"
                     else -> event.type.label
                 }
                 val details = when {
