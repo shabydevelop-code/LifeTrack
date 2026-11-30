@@ -119,7 +119,7 @@ private data class MenuDestination(val route: String, val label: String, val ico
 
 private val menuDestinations = listOf(
                     MenuDestination("home", "מסך ראשי", HabitSymbol.HOME),
-                    MenuDestination("insights", "זיהוי מגמות ודפוסים", HabitSymbol.INSIGHTS),
+                    MenuDestination("insights", "דוחות ותובנות", HabitSymbol.INSIGHTS),
                     MenuDestination("history", "היסטוריית דיווחים", HabitSymbol.HISTORY),
                     MenuDestination("settings", "הגדרות", HabitSymbol.SETTINGS),
                     MenuDestination("about", "אודות", HabitSymbol.INFO)
