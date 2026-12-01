@@ -7,9 +7,9 @@ import kotlinx.coroutines.withContext
 import java.util.Locale
 
 @Composable
-internal fun AndroidWeightInsightsScreen(period: Int) {
+internal fun AndroidWeightInsightsScreen(period: Int, onInsightFound: (Boolean) -> Unit) {
     val context = LocalContext.current.applicationContext
-    WeightInsightsScreen(period) { days ->
+    WeightInsightsScreen(period, onInsightFound) { days ->
         withContext(Dispatchers.IO) {
             databaseOperation {
                 WeightRepository(context).use { repo ->
