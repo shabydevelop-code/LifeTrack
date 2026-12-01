@@ -47,7 +47,12 @@ class InsightEngineTest {
     }
     @Test fun weeklyFoodTrendPreservesMissingDays() {
         val events = listOf(EatingEvent(1, -90, EventType.HEALTHY, foodKind = FoodKind.MEAL), EatingEvent(2, 110, EventType.HEALTHY, foodKind = FoodKind.MEAL))
-        val series = TrendInsightEngine.analyze(events, ReportPeriod.WEEKLY, 180, { 200L-it*100L }) { 12 }.single().trend!!
+        val result = TrendInsightEngine.analyze(events, ReportPeriod.WEEKLY, 180, { 200L-it*100L }) { 12 }
+        val series = result.single { it.title == "ארוחות בריאות" }.trend!!
+        val absent = result.single { it.title == "ארוחות לא בריאות" }.trend!!
+        assertTrue(absent.values.isEmpty())
+        assertEquals(InsightStatus.FOUND, absent.insightStatus)
+        assertTrue(absent.insight!!.contains("לא דווחו ארוחות לא בריאות"))
         assertEquals(listOf(1.0,null,1.0), series.values)
         assertFalse(series.bars)
     }
