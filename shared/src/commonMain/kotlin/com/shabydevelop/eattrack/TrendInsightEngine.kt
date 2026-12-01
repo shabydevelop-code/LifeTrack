@@ -37,47 +37,50 @@ internal expect fun calendarInsightBuckets(start: Long, now: Long): List<Insight
 
 internal object TrendInsightEngine {
     private data class Metric(val label: String, val unit: String, val kind: InsightKind, val matches: (EatingEvent) -> Boolean, val amount: (EatingEvent) -> Double = { 1.0 })
-    private fun describeReports(reports: List<EatingEvent>, metric: Metric, daily: Boolean, span: Int, startOfDays: (Int) -> Long, now: Long, hour: (Long) -> Int): Pair<InsightStatus, String?> {
+    private fun describeFood(context: List<EatingEvent>, unhealthy: Boolean, snack: Boolean, daily: Boolean, startOfDays: (Int) -> Long): Pair<InsightStatus, String?> {
+        val subject = if (snack) "נשנושים" else "ארוחות"
+        val adverse = if (snack) "נשנושים לא בריאים" else "ארוחות לא בריאות"
+        val bad = context.count { it.classifiedType == EventType.UNHEALTHY }
+        val good = context.size - bad
+        if (bad == 0) return InsightStatus.FOUND to "לא דווחו $adverse בתקופה שנבחרה. כל הדיווחים מסוג זה סווגו כבריאים."
+        if (good == 0) return InsightStatus.FOUND to "כל הדיווחים על $subject בתקופה סווגו כלא בריאים."
+        val days = context.filter { it.timestamp < startOfDays(1) }.groupBy { insightDate(it.timestamp) }.values.toList()
+        if (!daily && days.size >= 2) {
+            val split = days.size / 2
+            fun share(groups: List<List<EatingEvent>>): Double {
+                val items = groups.flatten()
+                return items.count { it.classifiedType == EventType.UNHEALTHY }.toDouble() / items.size
+            }
+            val change = share(days.drop(split)) - share(days.take(split))
+            if (abs(change) >= 0.10) {
+                val direction = if (change < 0) "ירידה" else "עלייה"
+                return InsightStatus.FOUND to "מסתמנת $direction בשיעור האכילה הלא בריאה מתוך כלל הדיווחים על $subject."
+            }
+        }
+        val share = (100.0 * (if (unhealthy) bad else good) / context.size).roundToInt()
+        return InsightStatus.FOUND to "$share% מהדיווחים על $subject סווגו כ${if (unhealthy) "לא בריאים" else "בריאים"}."
+    }
+
+    private fun describeReports(reports: List<EatingEvent>, metric: Metric, daily: Boolean, startOfDays: (Int) -> Long): Pair<InsightStatus, String?> {
+        val days = reports.groupBy { insightDate(it.timestamp) }.values.toList()
+        if (metric.kind == InsightKind.AVOIDED) {
+            if (days.size >= 2) return InsightStatus.FOUND to "נרשמו ויתורים על פיתויים בימים שונים – סימן ראשוני להתמדה."
+            return InsightStatus.FOUND to "נרשם ויתור על פיתוי בתקופה שנבחרה."
+        }
         if (daily) {
-            if (reports.size < 2) return InsightStatus.INSUFFICIENT to null
-            val groups = reports.groupBy { hour(it.timestamp) / 6 }
-            val peak = groups.maxByOrNull { it.value.size } ?: return InsightStatus.INSUFFICIENT to null
-            if (peak.value.size * 3 < reports.size * 2) return InsightStatus.NO_PATTERN to null
-            val label = listOf("בלילה", "בבוקר", "בצהריים", "בערב").getOrNull(peak.key) ?: return InsightStatus.INSUFFICIENT to null
-            return InsightStatus.FOUND to if (reports.size == 2) "שני הדיווחים היום נרשמו $label. זהו דפוס ראשוני בלבד." else "רוב הדיווחים היום נרשמו $label."
+            val total = reports.sumOf(metric.amount).roundToInt()
+            return InsightStatus.FOUND to if (metric.unit == "מ״ל") "נרשמה שתייה של $total מ״ל היום." else "נרשמו $total דקות פעילות אירובית היום."
         }
-        val completed = span - 1
-        val window = completed / 2
-        fun earlyComparison(): Pair<InsightStatus, String?> {
-            val completedReports = reports.filter { it.timestamp < startOfDays(1) }
-            val days = completedReports.groupBy { insightDate(it.timestamp) }.values.toList()
-            if (days.size < 2) return InsightStatus.INSUFFICIENT to null
-            val first = days.first().sumOf(metric.amount).roundToInt()
-            val last = days.last().sumOf(metric.amount).roundToInt()
-            val delta = last - first
-            val detail = if (delta == 0) "כמות הדיווחים בשני ימי ההשוואה זהה."
-                else "נרשמה ${if (delta > 0) "עלייה" else "ירידה"} של ${abs(delta)} ${metric.unit} בין היום המדווח הראשון לאחרון."
-            return InsightStatus.FOUND to "$detail זו השוואה ראשונית בין ימים עם דיווחים בלבד."
+        val completed = reports.filter { it.timestamp < startOfDays(1) }.groupBy { insightDate(it.timestamp) }.values.toList()
+        if (completed.size < 2) return InsightStatus.INSUFFICIENT to null
+        val split = completed.size / 2
+        val before = completed.take(split).map { it.sumOf(metric.amount) }.average()
+        val after = completed.drop(split).map { it.sumOf(metric.amount) }.average()
+        val subject = if (metric.unit == "מ״ל") "כמות המים" else "משך הפעילות האירובית"
+        if (before > 0 && abs(after / before - 1) >= 0.20) {
+            return InsightStatus.FOUND to "מסתמנת ${if (after > before) "עלייה" else "ירידה"} ב$subject בימים שבהם תועדה הפעילות."
         }
-        if (window < 3) return earlyComparison()
-        val end = startOfDays(1)
-        val middle = startOfDays(window + 1)
-        val start = startOfDays(window * 2 + 1)
-        val earlier = reports.filter { it.timestamp >= start && it.timestamp < middle }
-        val later = reports.filter { it.timestamp >= middle && it.timestamp < end }
-        if (earlier.size < 3 || later.size < 3) return earlyComparison()
-        val before = earlier.sumOf(metric.amount)
-        val after = later.sumOf(metric.amount)
-        if (before <= 0.0) return InsightStatus.INSUFFICIENT to null
-        val change = ((after / before - 1) * 100).roundToInt()
-        if (abs(change) >= 20) {
-            val direction = if (change > 0) "עלייה" else "ירידה"
-            return InsightStatus.FOUND to "$direction של ${abs(change)}% בכמות המדווחת ב-$window הימים המלאים האחרונים לעומת $window הימים שקדמו להם."
-        }
-        val earlierDays = (1..window).count { offset -> earlier.any { it.timestamp >= startOfDays(window + offset + 1) && it.timestamp < startOfDays(window + offset) } }
-        val laterDays = (1..window).count { offset -> later.any { it.timestamp >= startOfDays(offset + 1) && it.timestamp < startOfDays(offset) } }
-        if (abs(laterDays - earlierDays) >= 2) return InsightStatus.FOUND to "כמות הדיווחים דומה, אך הם נפרסים על ${if (laterDays > earlierDays) "יותר" else "פחות"} ימים בתקופה האחרונה."
-        return InsightStatus.FOUND to "הכמות המדווחת נשארה דומה בשתי תקופות ההשוואה."
+        return InsightStatus.FOUND to "$subject דומה יחסית בין הימים שבהם קיימים דיווחים."
     }
     fun analyze(events: List<EatingEvent>, period: ReportPeriod, now: Long, startOfDays: (Int) -> Long, hour: (Long) -> Int): List<PersonalInsight> {
         val selected = events.filter { it.timestamp in (period.dayLimit?.let(startOfDays) ?: Long.MIN_VALUE)..now }.sortedBy { it.timestamp }
@@ -110,7 +113,16 @@ internal object TrendInsightEngine {
         val boundaries = if (calendar.isNotEmpty()) calendar.map { it.start } else List(count) { startOfDays(span-it*width) }
         return metrics.mapNotNull { metric ->
             val reports = selected.filter(metric.matches)
-            if (reports.isEmpty()) return@mapNotNull null
+            val food = metric.kind == InsightKind.FOOD || metric.kind == InsightKind.SNACK
+            val snack = metric.kind == InsightKind.SNACK
+            val context = if (food) selected.filter { it.type.isFood && it.foodKind == (if (snack) FoodKind.SNACK else FoodKind.MEAL) } else emptyList()
+            val unhealthy = metric.label.contains("לא בריא")
+            if (reports.isEmpty()) {
+                if (!food || !unhealthy || context.isEmpty()) return@mapNotNull null
+                val (status, insight) = describeFood(context, unhealthy, snack, daily, startOfDays)
+                return@mapNotNull PersonalInsight(metric.label, "", value = "0 דיווחים", kind = metric.kind,
+                    trend = TrendSeries(emptyList(), emptyList(), metric.unit, metric.label, insight = insight, insightStatus = status))
+            }
             val values = if (daily) reports.map(metric.amount) else {
                 val totals = MutableList<Double?>(boundaries.size) { null }
                 for (event in reports) {
@@ -135,7 +147,7 @@ internal object TrendInsightEngine {
                 width == 1 -> "כל עמודה: יום"
                 else -> "כל עמודה: עד $width ימים"
             }
-            val (status, insight) = describeReports(reports, metric, daily, span, startOfDays, now, hour)
+            val (status, insight) = if (food) describeFood(context, unhealthy, snack, daily, startOfDays) else describeReports(reports, metric, daily, startOfDays)
             PersonalInsight(metric.label, if (bars) bucket else bucket.replace("כל עמודה", "כל ערך"), value = "${reports.sumOf(metric.amount).roundToInt()} ${metric.unit}", kind = metric.kind,
                 trend = TrendSeries(values, labels, metric.unit, metric.label, bars = bars, insight = insight, insightStatus = status))
         }
