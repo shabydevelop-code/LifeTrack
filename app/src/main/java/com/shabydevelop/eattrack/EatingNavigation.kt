@@ -43,7 +43,7 @@ internal fun EatingNavigation(model: CounterViewModel, appearance: AppearanceMod
                         CounterScreen(model.report, model.error, model::increment, model::addActivity, model::addWater, model.busy, model::addFood, banner = { HomeBanner(it) }) { showWeightDialog = true }
                         if (showWeightDialog) AndroidWeightDialog(model, null) { showWeightDialog = false }
                     }
-                    composable("insights") { val (unlocked, toggle) = WeightAccess(); InsightsScreen(model, PlatformDateTime::startOfDays, { timestamp -> java.util.Calendar.getInstance().apply { timeInMillis = timestamp }.get(java.util.Calendar.HOUR_OF_DAY) }, insightPeriod, { insightPeriod = it }, unlocked, toggle) { AndroidWeightInsightsScreen(insightPeriod) } }
+                    composable("insights") { val (unlocked, toggle) = WeightAccess(); InsightsScreen(model, PlatformDateTime::startOfDays, { timestamp -> java.util.Calendar.getInstance().apply { timeInMillis = timestamp }.get(java.util.Calendar.HOUR_OF_DAY) }, insightPeriod, { insightPeriod = it }, unlocked, toggle) { onInsightFound -> AndroidWeightInsightsScreen(insightPeriod, onInsightFound) } }
                     composable("history") {
                         val (unlocked, toggle) = WeightAccess()
                         val (load, _) = WeightOperations(model)
