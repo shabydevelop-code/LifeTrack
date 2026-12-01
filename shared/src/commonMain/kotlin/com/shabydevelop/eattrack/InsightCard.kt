@@ -31,7 +31,7 @@ internal fun InsightCard(insight: PersonalInsight) {
             insight.value?.let { Text(it, style = UiTypography.counter, color = metricTextColor(it, UiColors.primary)) }
             if (insight.description.isNotBlank()) Text(insight.description, style = UiTypography.body)
             insight.trend?.let { series ->
-                TrendDetails(series)
+                if (series.values.any { it != null }) TrendDetails(series)
                 HorizontalDivider()
                 Text("תובנה", style = UiTypography.sectionTitle, modifier = Modifier.semantics { heading() })
                 Text(series.insight ?: when (series.insightStatus) {
