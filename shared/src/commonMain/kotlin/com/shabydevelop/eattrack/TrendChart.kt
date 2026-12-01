@@ -144,8 +144,8 @@ internal fun TrendChart(series: TrendSeries) {
         }
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("סוף התקופה", style = UiTypography.tableCell, modifier = Modifier.weight(1f))
-                Text("תחילת התקופה", style = UiTypography.tableCell, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                Text(series.endLabel ?: series.labels.lastOrNull().orEmpty(), style = UiTypography.tableCell, modifier = Modifier.weight(1f))
+                Text(series.startLabel ?: series.labels.firstOrNull().orEmpty(), style = UiTypography.tableCell, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
             }
         }
 
