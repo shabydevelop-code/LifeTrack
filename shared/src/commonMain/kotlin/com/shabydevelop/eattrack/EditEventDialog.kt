@@ -24,17 +24,15 @@ fun EditEventDialog(event: EatingEvent, model: CounterViewModel, clock: AppClock
     var failed by remember { mutableStateOf(false) }
     var confirmDelete by remember(event.id) { mutableStateOf(false) }
     val valid = timestamp <= clock.nowMillis() && (!type.isFood || foodKind != null) && (type != EventType.AEROBIC || (minutes.toIntOrNull() ?: 0) > 0) && (type != EventType.WATER || (water.toIntOrNull() ?: 0) > 0)
+    val reportLabel = when {
+        type == EventType.AEROBIC -> activity?.label ?: type.label
+        type.isFood && foodKind != null -> "${foodKind.label} · ${type.label}"
+        else -> type.label
+    }
     AlertDialog(onDismissRequest = { if (!model.busy) dismiss() },
-        title = { Text("עריכת דיווח", style = UiTypography.screenTitle, modifier = Modifier.semantics { heading() }) },
+        title = { Text("עריכת $reportLabel") },
         text = {
-            Column(Modifier.visibleVerticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(UiSpacing.small)) {
-                dateTimeFields(timestamp, !model.busy) { timestamp = it }
-                Text("סוג הדיווח", style = UiTypography.sectionTitle, modifier = Modifier.semantics { heading() })
-                Text(type.label, style = UiTypography.body)
-                if (type.isFood) {
-                    Text("סוג אכילה", style = UiTypography.sectionTitle, modifier = Modifier.semantics { heading() })
-                    Text(foodKind?.label.orEmpty(), style = UiTypography.body)
-                }
+            Column(Modifier.visibleVerticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(UiSpacing.normal)) {
                 if (type.supportsReasons) {
                     Text("סיבת הדיווח", style = UiTypography.sectionTitle, modifier = Modifier.semantics { heading() })
                     Column(Modifier.selectableGroup()) {
@@ -45,13 +43,12 @@ fun EditEventDialog(event: EatingEvent, model: CounterViewModel, clock: AppClock
                     }
                 }
                 if (type == EventType.AEROBIC) {
-                    Text("סוג הפעילות", style = UiTypography.sectionTitle, modifier = Modifier.semantics { heading() })
-                    Text(activity?.label ?: type.label, style = UiTypography.body)
                     OutlinedTextField(value = minutes, onValueChange = { minutes = it.filter(Char::isDigit) }, enabled = !model.busy, singleLine = true,
                         label = { Text("משך הפעילות בדקות") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        isError = (minutes.toIntOrNull() ?: 0) <= 0, modifier = Modifier.fillMaxWidth())
+                        isError = (minutes.toIntOrNull() ?: 0) <= 0)
                 }
                 if (type == EventType.WATER) WaterAmountField(water, { water = it }, !model.busy)
+                dateTimeFields(timestamp, !model.busy) { timestamp = it }
                 if (timestamp > clock.nowMillis()) Text("לא ניתן לבחור מועד עתידי", color = MaterialTheme.colorScheme.error)
                 if (failed) Text("לא ניתן לשמור את הדיווח. ניתן לנסות שוב.", color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
@@ -59,7 +56,7 @@ fun EditEventDialog(event: EatingEvent, model: CounterViewModel, clock: AppClock
         confirmButton = { AppTextButton(enabled = valid && !model.busy, onClick = {
             failed = false
             model.updateEvent(event.copy(timestamp = timestamp, reasons = if (type.supportsReasons) reasons.toList() else emptyList(), minutes = if (type == EventType.AEROBIC) minutes.toInt() else 0, milliliters = if (type == EventType.WATER) water.toInt() else 0)) { ok -> if (ok) dismiss() else failed = true }
-        }) { Text("שמירה", style = UiTypography.secondaryAction) } },
+        }) { Text("שמירה") } },
         dismissButton = { EditDialogActions(!model.busy, dismiss) { confirmDelete = true } })
     if (confirmDelete) {
         DeleteConfirmationDialog("מחיקת דיווח", "הדיווח יימחק לצמיתות. להמשיך?", !model.busy, { confirmDelete = false }) {
