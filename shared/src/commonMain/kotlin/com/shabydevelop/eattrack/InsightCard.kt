@@ -45,6 +45,32 @@ internal fun InsightCard(insight: PersonalInsight) {
 }
 
 @Composable
+internal fun FoodInsightCard(insights: List<PersonalInsight>) {
+    val snack = insights.first().kind == InsightKind.SNACK
+    OutlinedCard(modifier = Modifier.fillMaxWidth(), shape = UiShapes.control,
+        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Column(Modifier.fillMaxWidth().padding(UiSpacing.screen), verticalArrangement = Arrangement.spacedBy(UiSpacing.normal)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiSpacing.normal)) {
+                HabitIcon(if (snack) HabitSymbol.SNACK else HabitSymbol.FOOD, UiColors.primary, UiSpacing.habitActionIcon)
+                Text(if (snack) "נשנושים" else "ארוחות", Modifier.weight(1f).semantics { heading() }, style = UiTypography.sectionTitle)
+            }
+            insights.forEach { item ->
+                val series = item.trend
+                if (series != null && series.values.any { it != null }) {
+                    Text(item.title, Modifier.semantics { heading() }, style = UiTypography.sectionTitle)
+                    item.value?.let { Text(it, style = UiTypography.counter, color = metricTextColor(it, UiColors.primary)) }
+                    if (item.description.isNotBlank()) Text(item.description, style = UiTypography.body)
+                    TrendDetails(series)
+                }
+            }
+            HorizontalDivider()
+            Text("תובנה", Modifier.semantics { heading() }, style = UiTypography.sectionTitle)
+            Text(insights.firstNotNullOfOrNull { it.trend?.insight } ?: "לא זוהתה מגמה ברורה בתקופה שנבחרה.", style = UiTypography.body)
+        }
+    }
+}
+
+@Composable
 internal fun InsightDisclaimer() {
     Text("התובנות אינן ייעוץ רפואי.", Modifier.fillMaxWidth(),
         style = UiTypography.tableCell, textAlign = TextAlign.Center,
