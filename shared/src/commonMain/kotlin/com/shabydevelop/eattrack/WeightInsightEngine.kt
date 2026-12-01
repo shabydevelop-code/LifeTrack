@@ -22,7 +22,9 @@ object WeightInsightEngine {
             return listOf(PersonalInsight("משקל", "", kind = InsightKind.WEIGHT,
                 trend = TrendSeries(values, ordered.map { insightDate(it.timestamp, true) }, "ק״ג", "משקל",
                     maximum = ceil(values.maxOrNull()!!) + 1,
-                    positions = positions, minimum = (floor(values.minOrNull()!!) - 1).coerceAtLeast(0.0), weight = true, insight = measuredChange(ordered, kg))))
+                    positions = positions, minimum = (floor(values.minOrNull()!!) - 1).coerceAtLeast(0.0), weight = true, insight = measuredChange(ordered, kg),
+                    startLabel = insightDate(ordered.first().timestamp, period == ReportPeriod.DAILY),
+                    endLabel = insightDate(ordered.last().timestamp, period == ReportPeriod.DAILY))))
         }
         val daily = ordered.groupBy { day(it.timestamp) }.values.map { it.last() }
         if (daily.isEmpty()) return emptyList()
@@ -59,6 +61,7 @@ object WeightInsightEngine {
             val first = insightDate(group.first().timestamp)
             val last = insightDate(group.last().timestamp)
             if (first == last) first else "$first – $last (ממוצע)"
-        }, "ק״ג", "משקל", maximum, summary, chartPositions, minimum, true, insight = insight)))
+        }, "ק״ג", "משקל", maximum, summary, chartPositions, minimum, true, insight = insight,
+            startLabel = insightDate(ordered.first().timestamp), endLabel = insightDate(ordered.last().timestamp))))
     }
 }
