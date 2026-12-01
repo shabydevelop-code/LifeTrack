@@ -18,6 +18,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.ui.platform.LocalAccessibilityManager
 
+internal val LocalChartFeedback = staticCompositionLocalOf<(String, Color) -> Unit> { { _, _ -> } }
+
 @Composable
 fun NavigationShell(model: CounterViewModel, route: String, drawer: DrawerState, version: String, clock: AppClock, successFeedback: () -> Unit, animationsEnabled: () -> Boolean, navigate: (String) -> Unit, destination: @Composable () -> Unit) {
     val scope = rememberCoroutineScope()
@@ -26,6 +28,10 @@ fun NavigationShell(model: CounterViewModel, route: String, drawer: DrawerState,
         originalTimeoutMillis = 1200L, containsIcons = false, containsText = true, containsControls = false
     ) ?: 1200L
     val feedbackHost = remember { SnackbarHostState() }
+    var chartFeedbackJob by remember(route) { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    val chartFeedbackHost = remember(route) { SnackbarHostState() }
+    var chartFeedbackColor by remember(route) { mutableStateOf(UiColors.primary) }
+    DisposableEffect(route) { onDispose { chartFeedbackJob?.cancel() } }
     var feedbackColor by remember { mutableStateOf(UiColors.primary) }
     var handledSequence by androidx.compose.runtime.saveable.rememberSaveable { mutableLongStateOf(model.successSequence) }
     LaunchedEffect(model.successSequence, route) {
@@ -100,7 +106,15 @@ fun NavigationShell(model: CounterViewModel, route: String, drawer: DrawerState,
                 screen?.let { ScreenSubtitle(it) }
                 val loadingState = remember(route) { ScreenLoadingState() }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    CompositionLocalProvider(LocalScreenLoading provides loadingState) { destination() }
+                    CompositionLocalProvider(LocalScreenLoading provides loadingState, LocalChartFeedback provides { message, color ->
+                        chartFeedbackJob?.cancel()
+                        chartFeedbackColor = color
+                        chartFeedbackJob = scope.launch {
+                            withTimeoutOrNull(2000L) {
+                                chartFeedbackHost.showSnackbar(message, duration = SnackbarDuration.Indefinite)
+                            }
+                        }
+                    }) { destination() }
                     loadingState.messages.values.firstOrNull()?.let { message ->
                         Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = UiSpacing.screen)) {
                             AppLoadingIndicator(message)
@@ -110,6 +124,7 @@ fun NavigationShell(model: CounterViewModel, route: String, drawer: DrawerState,
             }
         }
         ConfettiEffect(model.celebrationSequence, when (model.celebrationType) { EventType.HEALTHY -> ConfettiStyle.Healthy; EventType.AEROBIC -> ConfettiStyle.Aerobic; EventType.WATER -> ConfettiStyle.Water; else -> ConfettiStyle.Avoided }, Modifier.matchParentSize()) { animationsEnabled() }
+        AppFeedbackHost(chartFeedbackHost, chartFeedbackColor, Modifier.align(Alignment.BottomCenter).padding(UiSpacing.screen).widthIn(max = 320.dp))
         AppFeedbackHost(feedbackHost, feedbackColor, Modifier.align(Alignment.BottomCenter).padding(UiSpacing.screen))
         }
     }
