@@ -51,8 +51,15 @@ fun InsightsScreen(model: CounterViewModel, startOfDays: (Int) -> Long, hour: (L
             Text("לא ניתן לטעון תובנות", style = UiTypography.body, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             AppOutlinedButton(onClick = { loading = true; error = false; retry++ }) { Text("נסה שוב", style = UiTypography.secondaryAction) }
         } else if (!loading && filtered.isEmpty() && !showWeight) item { Text("אין דיווחים בתקופה שנבחרה.", style = UiTypography.body) }
-        else if (!loading) filtered.forEach { insight ->
-            item { InsightCard(insight) }
+        else if (!loading) {
+            val foodKinds = listOf(InsightKind.FOOD, InsightKind.SNACK)
+            foodKinds.forEach { kind ->
+                val group = filtered.filter { it.kind == kind }
+                if (group.isNotEmpty()) item { FoodInsightCard(group) }
+            }
+            filtered.filter { it.kind !in foodKinds }.forEach { insight ->
+                item { InsightCard(insight) }
+            }
         }
         if (showWeight) item { weightInsights() }
         if (!loading && !error && filtered.any { it.trend?.insightStatus == InsightStatus.FOUND }) item { InsightDisclaimer() }
