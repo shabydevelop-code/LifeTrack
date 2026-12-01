@@ -39,22 +39,33 @@ internal object TrendInsightEngine {
     private data class Metric(val label: String, val unit: String, val kind: InsightKind, val matches: (EatingEvent) -> Boolean, val amount: (EatingEvent) -> Double = { 1.0 })
     private fun describeReports(reports: List<EatingEvent>, metric: Metric, daily: Boolean, span: Int, startOfDays: (Int) -> Long, now: Long, hour: (Long) -> Int): Pair<InsightStatus, String?> {
         if (daily) {
-            if (reports.size < 3) return InsightStatus.INSUFFICIENT to null
+            if (reports.size < 2) return InsightStatus.INSUFFICIENT to null
             val groups = reports.groupBy { hour(it.timestamp) / 6 }
             val peak = groups.maxByOrNull { it.value.size } ?: return InsightStatus.INSUFFICIENT to null
             if (peak.value.size * 3 < reports.size * 2) return InsightStatus.NO_PATTERN to null
             val label = listOf("בלילה", "בבוקר", "בצהריים", "בערב").getOrNull(peak.key) ?: return InsightStatus.INSUFFICIENT to null
-            return InsightStatus.FOUND to "רוב הדיווחים היום נרשמו $label."
+            return InsightStatus.FOUND to if (reports.size == 2) "שני הדיווחים היום נרשמו $label. זהו דפוס ראשוני בלבד." else "רוב הדיווחים היום נרשמו $label."
         }
         val completed = span - 1
         val window = completed / 2
-        if (window < 3) return InsightStatus.INSUFFICIENT to null
+        fun earlyComparison(): Pair<InsightStatus, String?> {
+            val completedReports = reports.filter { it.timestamp < startOfDays(1) }
+            val days = completedReports.groupBy { insightDate(it.timestamp) }.values.toList()
+            if (days.size < 2) return InsightStatus.INSUFFICIENT to null
+            val first = days.first().sumOf(metric.amount).roundToInt()
+            val last = days.last().sumOf(metric.amount).roundToInt()
+            val delta = last - first
+            val detail = if (delta == 0) "כמות הדיווחים בשני ימי ההשוואה זהה."
+                else "נרשמה ${if (delta > 0) "עלייה" else "ירידה"} של ${abs(delta)} ${metric.unit} בין היום המדווח הראשון לאחרון."
+            return InsightStatus.FOUND to "$detail זו השוואה ראשונית בין ימים עם דיווחים בלבד."
+        }
+        if (window < 3) return earlyComparison()
         val end = startOfDays(1)
         val middle = startOfDays(window + 1)
         val start = startOfDays(window * 2 + 1)
         val earlier = reports.filter { it.timestamp >= start && it.timestamp < middle }
         val later = reports.filter { it.timestamp >= middle && it.timestamp < end }
-        if (earlier.size < 3 || later.size < 3) return InsightStatus.INSUFFICIENT to null
+        if (earlier.size < 3 || later.size < 3) return earlyComparison()
         val before = earlier.sumOf(metric.amount)
         val after = later.sumOf(metric.amount)
         if (before <= 0.0) return InsightStatus.INSUFFICIENT to null
