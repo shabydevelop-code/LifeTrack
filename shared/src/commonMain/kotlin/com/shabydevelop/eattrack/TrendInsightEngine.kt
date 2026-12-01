@@ -61,14 +61,20 @@ internal object TrendInsightEngine {
         return InsightStatus.FOUND to "$share% מהדיווחים על $subject סווגו כבריאים."
     }
 
-    private fun describeReports(reports: List<EatingEvent>, metric: Metric, daily: Boolean, startOfDays: (Int) -> Long, hour: (Long) -> Int): Pair<InsightStatus, String?> {
+    private fun describeReports(reports: List<EatingEvent>, metric: Metric, daily: Boolean, startOfDays: (Int) -> Long, hour: (Long) -> Int, periodStart: Long): Pair<InsightStatus, String?> {
         val days = reports.groupBy { insightDate(it.timestamp) }.values.toList()
         val aerobic = metric.unit == "דק׳"
         val avoided = metric.kind == InsightKind.AVOIDED
         val subject = if (aerobic) "הפעילות האירובית" else "שתיית המים"
         val parts = mutableListOf<String>()
+        val dayMillis = 86400000.0
+        val gaps = days.zipWithNext { first, second -> (second.first().timestamp - first.last().timestamp) / dayMillis }
+        val leadingGap = (reports.first().timestamp - periodStart) / dayMillis
+        val trailingGap = (startOfDays(1) - reports.last().timestamp).coerceAtLeast(0L) / dayMillis
+        val edgeGap = !daily && (leadingGap >= 3 || trailingGap >= 3)
+        val irregular = !daily && (edgeGap || gaps.any { it >= 3 })
         if (avoided) {
-            parts += if (days.size >= 2) "הוויתור על פיתויים תועד בימים שונים, סימן ראשוני להתמדה." else "תועד ויתור על פיתוי; עדיין לא ניתן לזהות התמדה לאורך ימים."
+            parts += if (irregular) "תיעוד הוויתורים אינו רציף לאורך התקופה שנבחרה." else if (days.size >= 2) "הוויתור על פיתויים תועד בימים שונים, סימן ראשוני להתמדה." else "תועד ויתור על פיתוי; עדיין לא ניתן לזהות התמדה לאורך ימים."
             val peak = reports.groupBy { hour(it.timestamp) / 6 }.maxByOrNull { it.value.size }
             if (peak != null && peak.value.size >= 2 && peak.value.size * 3 >= reports.size * 2) {
                 val label = listOf("בלילה", "בבוקר", "בצהריים", "בערב").getOrNull(peak.key)
@@ -79,11 +85,11 @@ internal object TrendInsightEngine {
             if (days.size == 1) {
                 parts += if (daily) "תועדה $subject היום; לא ניתן להעריך עקביות לאורך ימים." else "תועדה $subject ביום אחד בלבד בתקופה; עדיין לא ניתן לזהות שגרה."
             } else {
-                val gaps = days.zipWithNext { first, second -> (second.first().timestamp - first.last().timestamp) / 86400000.0 }
                 if (gaps.any { it >= 7 }) parts += "תועדה חזרה לאחר מרווח של שבוע לפחות ללא דיווחים."
-                else if (gaps.any { it >= 3 }) parts += "התיעוד של $subject אינו רציף לאורך התקופה."
+                else if (irregular) parts += "התיעוד של $subject אינו רציף לאורך התקופה."
                 else parts += "תועדה $subject בימים סמוכים, סימן ראשוני לעקביות."
             }
+            if (edgeGap && gaps.any { it >= 7 }) parts += "גם בתחילת התקופה או בסופה קיימים מרווחים ללא דיווחים."
             if (completed.size >= 2) {
                 val split = completed.size / 2
                 val before = completed.take(split).map { it.sumOf(metric.amount) }.average()
@@ -163,7 +169,7 @@ internal object TrendInsightEngine {
                 width == 1 -> "כל עמודה: יום"
                 else -> "כל עמודה: עד $width ימים"
             }
-            val (status, insight) = if (food) describeFood(context, snack, daily, startOfDays) else describeReports(reports, metric, daily, startOfDays, hour)
+            val (status, insight) = if (food) describeFood(context, snack, daily, startOfDays) else describeReports(reports, metric, daily, startOfDays, hour, startOfDays(period.dayLimit ?: observedSpan))
             PersonalInsight(metric.label, if (bars) bucket else bucket.replace("כל עמודה", "כל ערך"), value = "${reports.sumOf(metric.amount).roundToInt()} ${metric.unit}", kind = metric.kind,
                 trend = TrendSeries(values, labels, metric.unit, metric.label, bars = bars, insight = insight, insightStatus = status))
         }
