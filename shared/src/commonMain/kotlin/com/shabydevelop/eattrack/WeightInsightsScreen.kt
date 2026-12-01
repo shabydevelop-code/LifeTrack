@@ -6,7 +6,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 
 @Composable
-fun WeightInsightsScreen(period: Int, load: suspend (Int) -> List<PersonalInsight>) {
+fun WeightInsightsScreen(period: Int, onInsightFound: (Boolean) -> Unit, load: suspend (Int) -> List<PersonalInsight>) {
     var insights by remember(period) { mutableStateOf<List<PersonalInsight>>(emptyList()) }
     var loading by remember(period) { mutableStateOf(true) }
     var error by remember(period) { mutableStateOf(false) }
@@ -18,6 +18,8 @@ fun WeightInsightsScreen(period: Int, load: suspend (Int) -> List<PersonalInsigh
         catch (e: RepositoryFailure) { error = true }
         finally { loading = false }
     }
+    val found = !loading && !error && insights.any { it.trend?.insightStatus == InsightStatus.FOUND }
+    LaunchedEffect(found) { onInsightFound(found) }
     ScreenLoading(loading, "מנתח מדידות...")
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(UiSpacing.medium)) {
         if (!loading && error) {
@@ -27,6 +29,5 @@ fun WeightInsightsScreen(period: Int, load: suspend (Int) -> List<PersonalInsigh
         else if (!loading) insights.forEach { insight ->
             InsightCard(insight)
         }
-        if (!loading && !error && insights.any { it.trend?.insightStatus == InsightStatus.FOUND }) InsightDisclaimer()
     }
 }
