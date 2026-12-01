@@ -5,7 +5,7 @@ import kotlin.math.roundToInt
 
 enum class InsightStatus { INSUFFICIENT, NO_PATTERN, FOUND }
 
-data class TrendSeries(val values: List<Double?>, val labels: List<String>, val unit: String, val metric: String, val maximum: Double? = null, val summary: TrendSummary? = null, val positions: List<Double>? = null, val minimum: Double = 0.0, val weight: Boolean = false, val bars: Boolean = false, val insight: String? = null, val insightStatus: InsightStatus = if (insight == null) InsightStatus.INSUFFICIENT else InsightStatus.FOUND)
+data class TrendSeries(val values: List<Double?>, val labels: List<String>, val unit: String, val metric: String, val maximum: Double? = null, val summary: TrendSummary? = null, val positions: List<Double>? = null, val minimum: Double = 0.0, val weight: Boolean = false, val bars: Boolean = false, val insight: String? = null, val insightStatus: InsightStatus = if (insight == null) InsightStatus.INSUFFICIENT else InsightStatus.FOUND, val startLabel: String? = null, val endLabel: String? = null)
 
 enum class TrendDirection { STABLE, UP, DOWN, VARIABLE, INSUFFICIENT }
 
@@ -171,7 +171,9 @@ internal object TrendInsightEngine {
             }
             val (status, insight) = if (food) describeFood(context, snack, daily, startOfDays) else describeReports(reports, metric, daily, startOfDays, hour, startOfDays(period.dayLimit ?: observedSpan))
             PersonalInsight(metric.label, if (bars) bucket else bucket.replace("כל עמודה", "כל ערך"), value = "${reports.sumOf(metric.amount).roundToInt()} ${metric.unit}", kind = metric.kind,
-                trend = TrendSeries(values, labels, metric.unit, metric.label, bars = bars, insight = insight, insightStatus = status))
+                trend = TrendSeries(values, labels, metric.unit, metric.label, bars = bars, insight = insight, insightStatus = status,
+                    startLabel = insightDate(if (daily) reports.first().timestamp else startOfDays(span), daily),
+                    endLabel = insightDate(if (daily) reports.last().timestamp else now, daily)))
         }
     }
 }
