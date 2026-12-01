@@ -8,7 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.*
 
 @Composable
-fun InsightsScreen(model: CounterViewModel, startOfDays: (Int) -> Long, hour: (Long) -> Int, period: Int, selectPeriod: (Int) -> Unit, weightUnlocked: Boolean, toggleWeight: () -> Unit, weightInsights: @Composable () -> Unit) {
+fun InsightsScreen(model: CounterViewModel, startOfDays: (Int) -> Long, hour: (Long) -> Int, period: Int, selectPeriod: (Int) -> Unit, weightUnlocked: Boolean, toggleWeight: () -> Unit, weightInsights: @Composable ((Boolean) -> Unit) -> Unit) {
     var type by remember { mutableIntStateOf(0) }
     val effectiveType = if (!weightUnlocked && type == 7) 0 else type
     LaunchedEffect(weightUnlocked) { if (!weightUnlocked && type == 7) type = 0 }
@@ -36,6 +36,7 @@ fun InsightsScreen(model: CounterViewModel, startOfDays: (Int) -> Long, hour: (L
         }
     }
     val showWeight = weightUnlocked && (effectiveType == 0 || effectiveType == 7)
+    var weightFound by remember(period, showWeight) { mutableStateOf(false) }
     ScreenLoading(loading, "מנתח דיווחים...")
     val scroll = androidx.compose.foundation.lazy.rememberLazyListState()
     LazyColumn(Modifier.fillMaxSize().lazyScrollIndicator(scroll), state = scroll,
@@ -61,8 +62,8 @@ fun InsightsScreen(model: CounterViewModel, startOfDays: (Int) -> Long, hour: (L
                 item { InsightCard(insight) }
             }
         }
-        if (showWeight) item { weightInsights() }
-        if (!loading && !error && filtered.any { it.trend?.insightStatus == InsightStatus.FOUND }) item { InsightDisclaimer() }
+        if (showWeight) item { weightInsights { weightFound = it } }
+        if ((!loading && !error && filtered.any { it.trend?.insightStatus == InsightStatus.FOUND }) || (showWeight && weightFound)) item { InsightDisclaimer() }
     }
 }
 
