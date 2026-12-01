@@ -163,7 +163,7 @@ internal object TrendInsightEngine {
                 width == 1 -> "כל עמודה: יום"
                 else -> "כל עמודה: עד $width ימים"
             }
-            val (status, insight) = if (food) describeFood(context, unhealthy, snack, daily, startOfDays) else describeReports(reports, metric, daily, startOfDays, hour)
+            val (status, insight) = if (food) describeFood(context, snack, daily, startOfDays) else describeReports(reports, metric, daily, startOfDays, hour)
             PersonalInsight(metric.label, if (bars) bucket else bucket.replace("כל עמודה", "כל ערך"), value = "${reports.sumOf(metric.amount).roundToInt()} ${metric.unit}", kind = metric.kind,
                 trend = TrendSeries(values, labels, metric.unit, metric.label, bars = bars, insight = insight, insightStatus = status))
         }
