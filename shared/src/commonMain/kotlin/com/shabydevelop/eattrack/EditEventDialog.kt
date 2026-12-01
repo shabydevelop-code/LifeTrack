@@ -16,23 +16,22 @@ import androidx.compose.ui.text.input.KeyboardType
 fun EditEventDialog(event: EatingEvent, model: CounterViewModel, clock: AppClock, dateTimeFields: @Composable (Long, Boolean, (Long) -> Unit) -> Unit, dismiss: () -> Unit) {
     var timestamp by remember(event.id) { mutableLongStateOf(event.timestamp) }
     val type = event.classifiedType
-    val foodKind = event.foodKind
+    var foodKind by remember(event.id) { mutableStateOf(event.foodKind) }
     var reasons by remember(event.id) { mutableStateOf(if (event.classifiedType.supportsReasons) event.reasons.toSet() else emptySet()) }
-    val activity = event.activity
+    var activity by remember(event.id) { mutableStateOf(event.activity) }
     var minutes by remember(event.id) { mutableStateOf(if (event.minutes > 0) event.minutes.toString() else "30") }
     var water by remember(event.id) { mutableStateOf(if (event.milliliters > 0) event.milliliters.toString() else "250") }
     var failed by remember { mutableStateOf(false) }
     var confirmDelete by remember(event.id) { mutableStateOf(false) }
-    val valid = timestamp <= clock.nowMillis() && (!type.isFood || foodKind != null) && (type != EventType.AEROBIC || (minutes.toIntOrNull() ?: 0) > 0) && (type != EventType.WATER || (water.toIntOrNull() ?: 0) > 0)
-    val reportLabel = when {
-        type == EventType.AEROBIC -> activity?.label ?: type.label
-        type.isFood && foodKind != null -> "${foodKind.label} · ${type.label}"
-        else -> type.label
-    }
+    val valid = timestamp <= clock.nowMillis() && (!type.isFood || foodKind != null) && (type != EventType.AEROBIC || (activity != null && (minutes.toIntOrNull() ?: 0) > 0)) && (type != EventType.WATER || (water.toIntOrNull() ?: 0) > 0)
+    val reportLabel = type.label
     AlertDialog(onDismissRequest = { if (!model.busy) dismiss() },
         title = { Text("עריכת $reportLabel") },
         text = {
             Column(Modifier.visibleVerticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(UiSpacing.normal)) {
+                if (type.isFood) {
+                    EditSubtypeSelector("סוג אכילה", FoodKind.entries, foodKind, { it.label }, !model.busy) { foodKind = it }
+                }
                 if (type.supportsReasons) {
                     Text("סיבת הדיווח", style = UiTypography.sectionTitle, modifier = Modifier.semantics { heading() })
                     Column(Modifier.selectableGroup()) {
@@ -43,6 +42,7 @@ fun EditEventDialog(event: EatingEvent, model: CounterViewModel, clock: AppClock
                     }
                 }
                 if (type == EventType.AEROBIC) {
+                    EditSubtypeSelector("סוג הפעילות", ActivityKind.entries, activity, { it.label }, !model.busy) { activity = it }
                     OutlinedTextField(value = minutes, onValueChange = { minutes = it.filter(Char::isDigit) }, enabled = !model.busy, singleLine = true,
                         label = { Text("משך הפעילות בדקות") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         isError = (minutes.toIntOrNull() ?: 0) <= 0)
@@ -55,7 +55,7 @@ fun EditEventDialog(event: EatingEvent, model: CounterViewModel, clock: AppClock
         },
         confirmButton = { AppTextButton(enabled = valid && !model.busy, onClick = {
             failed = false
-            model.updateEvent(event.copy(timestamp = timestamp, reasons = if (type.supportsReasons) reasons.toList() else emptyList(), minutes = if (type == EventType.AEROBIC) minutes.toInt() else 0, milliliters = if (type == EventType.WATER) water.toInt() else 0)) { ok -> if (ok) dismiss() else failed = true }
+            model.updateEvent(event.copy(timestamp = timestamp, foodKind = foodKind, activity = activity, reasons = if (type.supportsReasons) reasons.toList() else emptyList(), minutes = if (type == EventType.AEROBIC) minutes.toInt() else 0, milliliters = if (type == EventType.WATER) water.toInt() else 0)) { ok -> if (ok) dismiss() else failed = true }
         }) { Text("שמירה") } },
         dismissButton = { EditDialogActions(!model.busy, dismiss) { confirmDelete = true } })
     if (confirmDelete) {
@@ -72,5 +72,20 @@ private fun EditChoice(label: String, selected: Boolean, enabled: Boolean, choos
     Row(Modifier.fillMaxWidth().heightIn(min = UiSpacing.touch).selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = choose), verticalAlignment = Alignment.CenterVertically) {
         RadioButton(selected = selected, onClick = null, enabled = enabled)
         Text(label, style = UiTypography.body)
+    }
+}
+
+@Composable
+private fun <T> EditSubtypeSelector(label: String, options: List<T>, selected: T?, labelOf: (T) -> String, enabled: Boolean, select: (T) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box(Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = { expanded = true }, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
+            Text("$label: ${selected?.let(labelOf) ?: "בחירה"}")
+        }
+        DropdownMenu(expanded = expanded && enabled, onDismissRequest = { expanded = false }) {
+            options.forEach { option ->
+                DropdownMenuItem(text = { Text(labelOf(option)) }, onClick = { expanded = false; select(option) })
+            }
+        }
     }
 }
