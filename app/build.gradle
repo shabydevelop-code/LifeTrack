@@ -7,7 +7,7 @@ android {
     namespace 'com.shabydevelop.eattrack'
     compileSdk 35
     defaultConfig {
-        applicationId 'com.shabydevelop.eattrack'
+        applicationId 'com.shabydevelop.lifetrack'
         minSdk 23
         targetSdk 35
         versionCode = Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '1')
