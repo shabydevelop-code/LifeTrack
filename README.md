@@ -22,6 +22,12 @@ Build only after explicit approval, using workflow_dispatch or an approved updat
 
 Application ID: `com.shabydevelop.lifetrack`. Preserve this ID and signing certificate for in-place updates.
 
+## Google Play bundle
+
+The manual **Build Google Play Release** workflow builds a release AAB, runs shared tests and verifies the upload certificate before publishing the `LifeTrack-Play-bundle` Actions artifact (not a GitHub APK release). Run only after explicit approval. Supply a unique positive Play version code greater than previous Play uploads; coordinate with APK version codes if using the same device.
+
+Create and securely back up a dedicated upload key. Configure repository Actions secrets: `PLAY_UPLOAD_KEYSTORE_BASE64`, `PLAY_UPLOAD_STORE_PASSWORD`, `PLAY_UPLOAD_KEY_ALIAS`, `PLAY_UPLOAD_KEY_PASSWORD`. Never commit keys or passwords. Google Play App Signing is separate from the existing permanent debug APK signing; Play-installed builds may not update sideloaded APKs in place. Back up local data before switching installation channels. Release bundles are not debuggable, so the ADB run-as load-test tool is for debug APKs only. Verify Play requirements and device behavior before publication.
+
 ## Wireless Android updates (Windows PowerShell)
 
 ADB is installed at `C:\platform-tools\adb.exe`. Enable Wireless debugging and connect both devices to the same Wi-Fi network.
