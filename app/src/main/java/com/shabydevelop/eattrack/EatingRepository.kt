@@ -151,7 +151,7 @@ class EatingRepository(context: Context) : EatingDataSource {
     override fun count(type: EventType): Long = DatabaseUtils.queryNumEntries(db.readableDatabase, "unhealthy_eating_events", "event_type = ?", arrayOf(type.name))
 }
 
-internal class EatingDatabase(context: Context) : SQLiteOpenHelper(context, "eattrack.db", null, 11) {
+internal class EatingDatabase(context: Context) : SQLiteOpenHelper(context, "lifetrack.db", null, 11) {
     override fun onCreate(db: SQLiteDatabase) {
         createEvents(db)
         addFoodColumns(db)
