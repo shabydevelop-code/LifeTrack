@@ -4,3 +4,10 @@
 /local.properties
 *.iml
 .idea/
+
+# Local database backups
+backups/
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
