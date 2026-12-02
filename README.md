@@ -12,7 +12,7 @@ Local lifestyle tracker for Android, built with Kotlin Multiplatform and Compose
 | `shared/src/androidUnitTest` | Shared logic JVM tests |
 | `app/src/test` | JUnit and Robolectric repository, SQLite and precision regression tests |
 
-Platform services are injected into shared code through interfaces and callbacks. Weight entry uses a protected dialog; weight history is integrated into the authenticated general history table, and weight trends are protected within the trends screen. Exact decimal conversion is supplied by the Android adapter. Data remains local in `eattrack.db`; weights are stored as integer grams. Preserve existing data through explicit schema migrations.
+Platform services are injected into shared code through interfaces and callbacks. Weight entry uses a protected dialog; weight history is integrated into the authenticated general history table, and weight trends are protected within the trends screen. Exact decimal conversion is supplied by the Android adapter. Data remains local in `lifetrack.db`; weights are stored as integer grams. Preserve existing data through explicit schema migrations.
 
 ## Build and tests
 
@@ -20,7 +20,7 @@ The regular APK workflow runs `gradle --no-daemon :shared:testDebugUnitTest` bef
 
 Build only after explicit approval, using workflow_dispatch or an approved update to `.github/build-request.txt`. The APK is published as `LifeTrack.apk`. Permanent signing uses the existing `ANDROID_KEYSTORE_BASE64` repository secret.
 
-Application ID: `com.shabydevelop.eattrack`. Preserve this ID and signing certificate for in-place updates.
+Application ID: `com.shabydevelop.lifetrack`. Preserve this ID and signing certificate for in-place updates.
 
 ## Wireless Android updates (Windows PowerShell)
 
@@ -67,7 +67,7 @@ No local repository checkout or APK rebuild is required. Requires Python 3 and o
 Download or update the standalone tool in the existing local working directory:
 
 ```powershell
-New-Item -ItemType Directory -Force "C:\yossi\ChatGpt\LifeTrack" | Out-Null; Invoke-WebRequest -Uri "https://raw.githubusercontent.com/shabydevelop-code/LifeTrack/c8a9075d5543296d6463e8a4bb667f6f0483126f/scripts/load_test.py" -OutFile "C:\yossi\ChatGpt\LifeTrack\load_test.py" -ErrorAction Stop
+New-Item -ItemType Directory -Force "C:\yossi\ChatGpt\LifeTrack" | Out-Null; Invoke-WebRequest -Uri "https://raw.githubusercontent.com/shabydevelop-code/LifeTrack/main/scripts/load_test.py" -OutFile "C:\yossi\ChatGpt\LifeTrack\load_test.py" -ErrorAction Stop
 ```
 
 Start a test session with 10,000 synthetic events and 365 weight entries spread over one year:
