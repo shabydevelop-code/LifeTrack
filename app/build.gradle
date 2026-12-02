@@ -8,7 +8,7 @@ android {
     compileSdk 35
     defaultConfig {
         applicationId 'com.shabydevelop.lifetrack'
-        minSdk 23
+        minSdk 24
         targetSdk 35
         versionCode = Integer.parseInt(System.getenv('LIFETRACK_VERSION_CODE') ?: System.getenv('GITHUB_RUN_NUMBER') ?: '1')
         versionName = '1.0.' + (System.getenv('LIFETRACK_VERSION_CODE') ?: System.getenv('GITHUB_RUN_NUMBER') ?: '1')
