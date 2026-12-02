@@ -13,8 +13,8 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = Application::class)
 class RepositoryRegressionTest {
     private val context get() = RuntimeEnvironment.getApplication()
-    @Before fun clean() { context.deleteDatabase("eattrack.db") }
-    @After fun cleanup() { context.deleteDatabase("eattrack.db") }
+    @Before fun clean() { context.deleteDatabase("lifetrack.db") }
+    @After fun cleanup() { context.deleteDatabase("lifetrack.db") }
 
     @Test fun reportsEditsAndPagination() {
         val repo = EatingRepository(context)
@@ -82,7 +82,7 @@ class RepositoryRegressionTest {
     }
 
     @Test fun upgradeVersionEightPreservesWeightAndAddsIndex() {
-        val path = context.getDatabasePath("eattrack.db")
+        val path = context.getDatabasePath("lifetrack.db")
         path.parentFile?.mkdirs()
         SQLiteDatabase.openOrCreateDatabase(path, null).use { db ->
             db.execSQL("CREATE TABLE weight_entries (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at INTEGER NOT NULL, grams INTEGER NOT NULL CHECK (grams > 0))")
