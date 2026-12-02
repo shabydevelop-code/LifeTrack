@@ -45,7 +45,7 @@ internal object TrendInsightEngine {
         val parts = mutableListOf<String>()
         val days = allFood.filter { it.timestamp < startOfDays(1) }.groupBy { insightDate(it.timestamp) }.values.toList()
         var qualityChanged = false
-        if (!daily && days.size >= 2) {
+        if (!daily && days.size >= 4) {
             val split = days.size / 2
             val before = days.take(split)
             val after = days.drop(split)
@@ -60,17 +60,13 @@ internal object TrendInsightEngine {
             val a = rate(before, matches)
             val b = rate(after, matches)
             val frequency = change(a, b)
-            val healthy = change(rate(before) { matches(it) && it.classifiedType == EventType.HEALTHY }, rate(after) { matches(it) && it.classifiedType == EventType.HEALTHY })
-            val unhealthy = change(rate(before) { matches(it) && it.classifiedType == EventType.UNHEALTHY }, rate(after) { matches(it) && it.classifiedType == EventType.UNHEALTHY })
-            if (frequency != 0) parts += "מסתמנת ${if (frequency > 0) "עלייה" else "ירידה"} בתדירות הדיווחים על $subject בימי האכילה המתועדים."
-            if (snack && healthy > 0) parts += "נרשמה עלייה בתדירות הנשנושים הבריאים; סיווג בריא אינו מעיד בהכרח על תדירות אכילה רצויה."
-            if (healthy > 0 && unhealthy < 0) parts += "מסתמן מעבר לבחירות בריאות יותר${if (frequency >= 0) ", ללא ירידה ברורה בתדירות האכילה מסוג זה" else ""}."
+            if (frequency != 0) parts += "תדירות הדיווחים על $subject ${if (frequency > 0) "עלתה" else "ירדה"} בימים המתועדים."
             if (a > 0 && b > 0) {
                 val shareBefore = rate(before) { matches(it) && it.classifiedType == EventType.UNHEALTHY } / a
                 val shareAfter = rate(after) { matches(it) && it.classifiedType == EventType.UNHEALTHY } / b
                 if (abs(shareAfter - shareBefore) >= 0.10) {
                     qualityChanged = true
-                    parts += "מסתמנת ${if (shareAfter < shareBefore) "ירידה" else "עלייה"} בשיעור האכילה הלא בריאה מתוך כלל הדיווחים על $subject."
+                    parts += "שיעור ${if (snack) "הנשנושים הלא בריאים" else "הארוחות הלא בריאות"} ${if (shareAfter < shareBefore) "ירד" else "עלה"}."
                 }
             }
             if (snack) {
@@ -79,7 +75,7 @@ internal object TrendInsightEngine {
                 else if (frequency > 0 && mealChange > 0) parts += "נרשמה עלייה בתדירות הארוחות והנשנושים במקביל."
             }
         }
-        if (bad == 0) parts += "לא דווחו $adverse בתקופה שנבחרה. כל הדיווחים מסוג זה סווגו כבריאים."
+        if (bad == 0) parts += "לא דווחו $adverse בתקופה שנבחרה."
         else if (good == 0) parts += "כל הדיווחים על $subject בתקופה סווגו כלא בריאים."
         else if (!qualityChanged) parts += "${(100.0 * good / context.size).roundToInt()}% מהדיווחים על $subject סווגו כבריאים."
         val peak = context.groupBy { hour(it.timestamp) / 6 }.maxByOrNull { it.value.size }
@@ -87,7 +83,8 @@ internal object TrendInsightEngine {
             val label = listOf("בלילה", "בבוקר", "בצהריים", "בערב").getOrNull(peak.key)
             if (label != null) parts += "מרבית הדיווחים על $subject היו $label."
         }
-        return InsightStatus.FOUND to parts.joinToString(" ")
+        if (!daily && days.size < 4) parts.add(0, "אין מספיק ימי דיווח לזיהוי מגמה.")
+        return InsightStatus.FOUND to parts.take(2).joinToString(" ")
     }
 
     private fun describeReports(reports: List<EatingEvent>, metric: Metric, daily: Boolean, startOfDays: (Int) -> Long, hour: (Long) -> Int, periodStart: Long): Pair<InsightStatus, String?> {
@@ -118,8 +115,7 @@ internal object TrendInsightEngine {
                 else if (irregular) parts += "התיעוד של $subject אינו רציף לאורך התקופה."
                 else parts += "תועדה $subject בימים סמוכים, סימן ראשוני לעקביות."
             }
-            if (edgeGap && gaps.any { it >= 7 }) parts += "גם בתחילת התקופה או בסופה קיימים מרווחים ללא דיווחים."
-            if (completed.size >= 2) {
+            if (completed.size >= 4) {
                 val split = completed.size / 2
                 val before = completed.take(split).map { it.sumOf(metric.amount) }.average()
                 val after = completed.drop(split).map { it.sumOf(metric.amount) }.average()
@@ -131,7 +127,7 @@ internal object TrendInsightEngine {
             }
             if (aerobic && reports.mapNotNull { it.activity }.distinct().size > 1) parts += "הפעילות משלבת מספר סוגי פעילות."
         }
-        return InsightStatus.FOUND to parts.joinToString(" ")
+        return InsightStatus.FOUND to parts.take(2).joinToString(" ")
     }
     fun analyze(events: List<EatingEvent>, period: ReportPeriod, now: Long, startOfDays: (Int) -> Long, hour: (Long) -> Int): List<PersonalInsight> {
         val selected = events.filter { it.timestamp in (period.dayLimit?.let(startOfDays) ?: Long.MIN_VALUE)..now }.sortedBy { it.timestamp }
