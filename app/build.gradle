@@ -5,11 +5,11 @@ plugins {
 }
 android {
     namespace 'com.shabydevelop.eattrack'
-    compileSdk 35
+    compileSdk 36
     defaultConfig {
         applicationId 'com.shabydevelop.lifetrack'
         minSdk 24
-        targetSdk 35
+        targetSdk 36
         versionCode = Integer.parseInt(System.getenv('LIFETRACK_VERSION_CODE') ?: System.getenv('GITHUB_RUN_NUMBER') ?: '1')
         versionName = '1.0.' + (System.getenv('LIFETRACK_VERSION_CODE') ?: System.getenv('GITHUB_RUN_NUMBER') ?: '1')
     }
