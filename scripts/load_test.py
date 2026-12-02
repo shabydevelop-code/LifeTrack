@@ -2,8 +2,8 @@
 from contextlib import closing
 import argparse, hashlib, pathlib, random, sqlite3, subprocess, time, json, tempfile, shutil, uuid
 ADB = r"C:\platform-tools\adb.exe"
-PKG = "com.shabydevelop.eattrack"
-DB = "databases/eattrack.db"
+PKG = "com.shabydevelop.lifetrack"
+DB = "databases/lifetrack.db"
 ROOT = pathlib.Path.home() / "LifeTrack-load-test"
 def adb(*args, data=None):
     return subprocess.run([ADB, *args], input=data, stdout=subprocess.PIPE, check=True).stdout
@@ -28,13 +28,13 @@ def install(data):
         try:
             adb("push", str(local), remote)
             adb("shell", "chmod", "644", remote)
-            run("cp", remote, "databases/eattrack.loadtmp")
+            run("cp", remote, "databases/lifetrack.loadtmp")
         finally:
             adb("shell", "rm", "-f", remote)
-    if digest(read("databases/eattrack.loadtmp")) != digest(data):
+    if digest(read("databases/lifetrack.loadtmp")) != digest(data):
         raise RuntimeError("Upload verification failed")
     run("rm", "-f", DB+"-journal", DB+"-wal", DB+"-shm")
-    run("mv", "databases/eattrack.loadtmp", DB)
+    run("mv", "databases/lifetrack.loadtmp", DB)
     if digest(read(DB)) != digest(data):
         raise RuntimeError("Installed database verification failed")
 def main():
