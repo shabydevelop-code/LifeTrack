@@ -13,7 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.semantics.*
 
 @Composable
-fun SettingsScreen(model: CounterViewModel, appearance: AppearanceMode, changeAppearance: (AppearanceMode) -> Unit, authenticator: IdentityAuthenticator) {
+fun SettingsScreen(model: CounterViewModel, appearance: AppearanceMode, changeAppearance: (AppearanceMode) -> Unit, authenticator: IdentityAuthenticator, createBackup: () -> Unit = {}, restoreBackup: () -> Unit = {}, backupBusy: Boolean = false) {
     var confirm by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf(false) }
     var active by remember { mutableStateOf(true) }
@@ -41,8 +41,15 @@ fun SettingsScreen(model: CounterViewModel, appearance: AppearanceMode, changeAp
             request = authenticator.authenticate { success ->
                 if (active) { pending = false; confirm = success }
             }
-        }, enabled = !pending && !model.busy && model.count > 0,
+        }, enabled = !pending && !backupBusy && !model.busy && model.count > 0,
             modifier = Modifier.fillMaxWidth().heightIn(min = UiSpacing.touch)) { PrivacyIcon(LocalContentColor.current, fingerprint = true); Spacer(Modifier.width(UiSpacing.small)); Text("מחיקת היסטוריית דיווחים", style = UiTypography.primaryAction) }
+        HorizontalDivider()
+        SectionHeader("גיבוי ושחזור נתונים")
+        AppOutlinedButton(color = UiColors.primary, onClick = createBackup, enabled = !pending && !backupBusy && !model.busy,
+            modifier = Modifier.fillMaxWidth().heightIn(min = UiSpacing.touch)) { Text("יצירת גיבוי", style = UiTypography.primaryAction) }
+        AppOutlinedButton(color = UiColors.primary, onClick = restoreBackup, enabled = !pending && !backupBusy && !model.busy,
+            modifier = Modifier.fillMaxWidth().heightIn(min = UiSpacing.touch)) { Text("שחזור מגיבוי", style = UiTypography.primaryAction) }
+        if (backupBusy) Text("פעולת גיבוי או שחזור בתהליך", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = UiTypography.body)
         if (model.error) Text("לא ניתן לעדכן את הנתונים", color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     }
     if (confirm) AlertDialog(onDismissRequest = { confirm = false },
