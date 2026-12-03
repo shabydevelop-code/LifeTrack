@@ -44,13 +44,22 @@ internal fun BackupActions(model: CounterViewModel, authenticator: IdentityAuthe
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) restoreUri = uri else busy = false
     }
+    fun launchPicker(action: () -> Unit) {
+        try {
+            action()
+        } catch (e: Exception) {
+            android.util.Log.e("LifeTrackBackup", "Document picker launch failed: " + e.javaClass.simpleName)
+            busy = false
+            message = "לא ניתן לפתוח את בורר הקבצים."
+        }
+    }
     fun authenticate(restore: Boolean) {
         if (busy || model.busy) return
         busy = true
         request = authenticator.authenticate { success ->
             if (active) {
                 if (!success) busy = false
-                else if (restore) open.launch(arrayOf("*/*"))
+                else if (restore) launchPicker { open.launch(arrayOf("*/*")) }
                 else warning = true
             }
         }
@@ -62,7 +71,7 @@ internal fun BackupActions(model: CounterViewModel, authenticator: IdentityAuthe
         confirmButton = { TextButton(onClick = {
             warning = false
             val date = java.text.SimpleDateFormat("yyyy-MM-dd_HHmmss",java.util.Locale.ROOT).format(java.util.Date())
-            create.launch("LifeTrack_Backup_$date.ltb")
+            launchPicker { create.launch("LifeTrack_Backup_$date.ltb") }
         }) { Text("המשך") } },
         dismissButton = { TextButton(onClick = { warning = false; busy = false }) { Text("ביטול") } })
     restoreUri?.let { uri ->
