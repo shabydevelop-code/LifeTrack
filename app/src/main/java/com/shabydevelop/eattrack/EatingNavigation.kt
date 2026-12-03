@@ -58,7 +58,9 @@ internal fun EatingNavigation(model: CounterViewModel, appearance: AppearanceMod
                     } }
                     composable("settings") {
                         val authenticator = remember(context) { AuthenticationManager(context as androidx.fragment.app.FragmentActivity) }
-                        SettingsScreen(model, appearance, changeAppearance, authenticator)
+                        BackupActions(model, authenticator) { create, restore, busy ->
+                            SettingsScreen(model, appearance, changeAppearance, authenticator, create, restore, busy)
+                        }
                     }
                 }
                 // Register after NavHost so the open drawer takes precedence over navigation.
