@@ -42,7 +42,21 @@ internal fun BackupActions(model: CounterViewModel, authenticator: IdentityAuthe
         if (uri != null) execute(uri,false) else busy = false
     }
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) restoreUri = uri else busy = false
+        if (uri == null) {
+            busy = false
+        } else {
+            val name = runCatching {
+                context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst()) cursor.getString(0) else null
+                }
+            }.getOrNull()
+            if (name?.endsWith(".ltb", ignoreCase = true) == true) {
+                restoreUri = uri
+            } else {
+                busy = false
+                message = "יש לבחור קובץ גיבוי של LifeTrack בסיומת .ltb."
+            }
+        }
     }
     fun launchPicker(action: () -> Unit) {
         try {
@@ -59,7 +73,7 @@ internal fun BackupActions(model: CounterViewModel, authenticator: IdentityAuthe
         request = authenticator.authenticate { success ->
             if (active) {
                 if (!success) busy = false
-                else if (restore) launchPicker { open.launch(arrayOf("*/*")) }
+                else if (restore) launchPicker { open.launch(arrayOf("application/octet-stream")) }
                 else warning = true
             }
         }
