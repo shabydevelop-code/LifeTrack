@@ -46,9 +46,9 @@ fun SettingsScreen(model: CounterViewModel, appearance: AppearanceMode, changeAp
         HorizontalDivider()
         SectionHeader("גיבוי ושחזור נתונים")
         AppOutlinedButton(color = UiColors.primary, onClick = createBackup, enabled = !pending && !backupBusy && !model.busy,
-            modifier = Modifier.fillMaxWidth().heightIn(min = UiSpacing.touch)) { Text("יצירת גיבוי", style = UiTypography.primaryAction) }
+            modifier = Modifier.fillMaxWidth().heightIn(min = UiSpacing.touch)) { PrivacyIcon(LocalContentColor.current, fingerprint = true); Spacer(Modifier.width(UiSpacing.small)); Text("יצירת גיבוי", style = UiTypography.primaryAction) }
         AppOutlinedButton(color = UiColors.primary, onClick = restoreBackup, enabled = !pending && !backupBusy && !model.busy,
-            modifier = Modifier.fillMaxWidth().heightIn(min = UiSpacing.touch)) { Text("שחזור מגיבוי", style = UiTypography.primaryAction) }
+            modifier = Modifier.fillMaxWidth().heightIn(min = UiSpacing.touch)) { PrivacyIcon(LocalContentColor.current, fingerprint = true); Spacer(Modifier.width(UiSpacing.small)); Text("שחזור מגיבוי", style = UiTypography.primaryAction) }
         if (backupBusy) Text("פעולת גיבוי או שחזור בתהליך", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = UiTypography.body)
         if (model.error) Text("לא ניתן לעדכן את הנתונים", color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     }
