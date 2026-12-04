@@ -44,9 +44,10 @@ fun AboutScreen(version: String, logo: @Composable () -> Unit) {
         AboutRow("פעילות גופנית", HabitSymbol.ACTIVITY, UiColors.aerobic)
         AboutRow("מעקב משקל", HabitSymbol.WEIGHT, UiColors.primary)
         AboutRow("דוחות ותובנות", HabitSymbol.INSIGHTS, UiColors.primary)
+        AboutRow("גיבוי ושחזור נתונים", HabitSymbol.BACKUP, UiColors.primary)
         HorizontalDivider()
         AboutRow("פרטיות המידע", HabitSymbol.PRIVACY, UiColors.primary, isHeading = true)
-        Text("הנתונים נשמרים במכשיר בלבד.", style = UiTypography.body)
+        Text("הנתונים נשמרים במכשיר, למעט גיבוי יזום.", style = UiTypography.body)
         HorizontalDivider()
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(UiSpacing.tiny)) {
