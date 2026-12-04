@@ -5,7 +5,6 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -25,7 +24,7 @@ data class ConfettiStyle(val durationMillis: Int, val particleCount: Int, val co
 @Composable
 fun ConfettiEffect(sequence: Long, style: ConfettiStyle, modifier: Modifier = Modifier, animationsEnabled: () -> Boolean) {
     val progress = remember { Animatable(1f) }
-    var handled by rememberSaveable { mutableLongStateOf(sequence) }
+    var handled by remember { mutableLongStateOf(sequence) }
     var visible by remember { mutableStateOf(false) }
     val particles = remember(sequence, style) {
         val random = Random(sequence)
@@ -33,8 +32,12 @@ fun ConfettiEffect(sequence: Long, style: ConfettiStyle, modifier: Modifier = Mo
     }
     val colors = style.colors
     LaunchedEffect(sequence) {
-        if (sequence == handled) return@LaunchedEffect
+        val isNewEvent = sequence > handled
         handled = sequence
+        if (!isNewEvent) {
+            visible = false
+            return@LaunchedEffect
+        }
         if (!animationsEnabled()) {
             visible = false
             return@LaunchedEffect
