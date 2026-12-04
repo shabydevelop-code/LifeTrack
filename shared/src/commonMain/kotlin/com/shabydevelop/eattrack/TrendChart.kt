@@ -50,7 +50,7 @@ internal fun TrendChart(series: TrendSeries) {
     val tickCount = ((max - min) / step).roundToInt()
     val selectionOutline = MaterialTheme.colorScheme.onSurface
     val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .14f)
-    val description = series.labels.zip(series.values).joinToString("; ") { (label,value) -> "$label: ${value?.let { trendNumber(it) } ?: "אין נתון"} ${series.unit}" }
+    val description = series.labels.zip(series.values).joinToString("; ") { (label,value) -> "$label: ${value?.let { trendNumber(it, series.weight) } ?: "אין נתון"} ${series.unit}" }
     var selected by remember(series) { mutableStateOf<Int?>(null) }
     val showFeedback by rememberUpdatedState(LocalChartFeedback.current)
     fun fraction(i: Int): Double = if (series.bars) (i + .5) / series.values.size.coerceAtLeast(1) else series.positions?.let { (it[i]-it.first())/(it.last()-it.first()).coerceAtLeast(0.000001) } ?: (i.toDouble()/(series.values.size-1).coerceAtLeast(1))
@@ -79,7 +79,7 @@ internal fun TrendChart(series: TrendSeries) {
                 selected = hit
                 selected?.let { i ->
                     val value = series.values[i] ?: return@let
-                    showFeedback("${series.labels[i]}: ${trendNumber(value)} ${series.unit}", color)
+                    showFeedback("${series.labels[i]}: ${trendNumber(value, series.weight)} ${series.unit}", color)
                 }
             }
         }.semantics { contentDescription = description }) {
@@ -138,7 +138,7 @@ internal fun TrendChart(series: TrendSeries) {
             }
         }
         Column(Modifier.widthIn(min = 36.dp).height(120.dp).padding(vertical = 0.dp), verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.End) {
-            for (i in 0..tickCount) Text(trendNumber(max - i * step), style = UiTypography.tableCell, maxLines = 1)
+            for (i in 0..tickCount) Text(trendNumber(max - i * step, series.weight), style = UiTypography.tableCell, maxLines = 1)
         }
         }
         }
@@ -153,7 +153,11 @@ internal fun TrendChart(series: TrendSeries) {
 }
 
 
-private fun trendNumber(value: Double): String {
+private fun trendNumber(value: Double, weight: Boolean = false): String {
+    if (weight) {
+        val thousandths = (value * 1000).roundToInt()
+        return (thousandths / 1000.0).toString().removeSuffix(".0")
+    }
     val tenths = (value * 10).roundToInt()
     return if (tenths % 10 == 0) (tenths / 10).toString() else (tenths / 10.0).toString()
 }
