@@ -16,7 +16,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 
-internal enum class HabitSymbol { FOOD, UNHEALTHY, AVOIDED, WATER, ACTIVITY, WEIGHT, PRIVACY, SNACK, HOME, HISTORY, SETTINGS, INFO, LOCK, INSIGHTS }
+internal enum class HabitSymbol { FOOD, UNHEALTHY, AVOIDED, WATER, ACTIVITY, WEIGHT, PRIVACY, SNACK, HOME, HISTORY, SETTINGS, INFO, LOCK, INSIGHTS, BACKUP }
 
 @Composable
 internal fun HabitIcon(symbol: HabitSymbol, color: Color, iconSize: androidx.compose.ui.unit.Dp = UiSpacing.large) {
@@ -31,6 +31,12 @@ internal fun HabitIcon(symbol: HabitSymbol, color: Color, iconSize: androidx.com
             drawPath(p,color,style=Stroke(1.8f*u,cap=StrokeCap.Round))
         }
         when(symbol) {
+            HabitSymbol.BACKUP -> {
+                outline(listOf(3f to 10f,3f to 21f,21f to 21f,21f to 10f))
+                outline(listOf(8f to 8f,12f to 4f,16f to 8f))
+                line(12f,4f,12f,15f)
+                outline(listOf(8f to 13f,12f to 17f,16f to 13f))
+            }
             HabitSymbol.INSIGHTS -> {
                 fun sparkle(x: Float, y: Float, r: Float) {
                     outline(listOf(
